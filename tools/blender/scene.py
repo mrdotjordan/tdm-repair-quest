@@ -320,7 +320,7 @@ for yy in (Y1 - .09, Y1 - .22):
     fan('frontfan', (X1 - .016, yy, z0 + .1), .12, 'x', M['blackplastic'], M['fan'])
 # cables
 sleeve = mat('sleeve', (.02, .02, .022), .6, bump=.4, bscale=2000)
-tube('atx24', [(X1 - .04, Y0 + .1, z0 + .05), (X1 - .05, Y0 + .17, z0 + .09), (MBX + .118, MBY - .02, z0 + .035)], .011, sleeve)
+tube('atx24', [(X1 - .04, Y0 + .1, z0 + .05), (X1 - .05, Y0 + .17, z0 + .07), (MBX + .118, MBY - .02, z0 + .035)], .0075, sleeve)
 tube('eps8', [(X0 + .03, Y0 + .1, z0 + .02), (X0 + .02, MBY + .05, z0 + .06), (X0 + .03, Y1 - .025, z0 + .04), (MBX - .06, Y1 - .03, z0 + .03)], .005, sleeve)
 tube('pcie8', [(X0 + .3, Y0 + .1, z0 + .05), (X0 + .3, GY - .04, z0 + .13), (X0 + .24, GY - .02, z0 + .132)], .006, sleeve)
 tube('sata', [(X1 - .11, Y0 + .1, z0 + .1), (X1 - .1, Y0 + .08, z0 + .105)], .003, M['blackplastic'])
@@ -335,7 +335,7 @@ box('io_cover', (.03, .11, .028), (X0 + .03, MBY + .03, z0 + .03), mat('iocover'
 text('io_text', 'GAMING', .008, (X0 + .03, MBY + .03, z0 + .0445), mat('silk', (.75, .75, .75), .4), rot=(0, 0, math.pi/2))
 box('m2_hs', (.09, .025, .006), (MBX - .02, MBY - .045, z0 + .02), vrm, bev=.002)
 box('chipset_hs', (.04, .04, .008), (MBX + .065, MBY - .095, z0 + .021), vrm, bev=.003)
-cyl('cmos', .010, .003, (MBX + .08, MBY - .055, z0 + .0185), M['steel'], v=32)
+cyl('cmos', .010, .003, (MBX + .085, MBY - .06, z0 + .0185), M['zinc'], v=32)
 box('atx24_hdr', (.013, .052, .012), (MBX + .113, MBY + .03, z0 + .023), M['blackplastic'], bev=.001)
 box('eps_hdr', (.018, .01, .01), (MBX - .08, Y1 - .028, z0 + .022), M['blackplastic'], bev=.001)
 for i in range(4):
@@ -345,12 +345,12 @@ for i in range(5):
     cyl('cap', .004, .009, (MBX - .09 + i*.011, Y1 - .07, z0 + .021), mat('capm', (.15, .15, .16), .3, .8), v=16)
 for x_, y_ in [(MBX + .02, MBY - .02), (MBX - .05, MBY - .01)]:
     cyl('fanhdr', .002, .006, (x_, y_, z0 + .019), M['blackplastic'], v=8)
-tube('fpanel', [(X1 - .02, Y0 + .1, z0 + .02), (MBX + .1, MBY - .14, z0 + .02), (MBX + .09, MBY - .145, z0 + .02)], .0015, mat('fpw', (.6, .6, .6), .5))
+tube('fpanel', [(X1 - .02, Y0 + .1, z0 + .02), (MBX + .1, MBY - .14, z0 + .02), (MBX + .09, MBY - .145, z0 + .02)], .0015, mat('fpw', (.15, .15, .15), .5))
 for t_ in [(X0 + .03, MBY - .02), (X0 + .03, Y1 - .05)]:
     box('ziptie', (.004, .012, .012), (t_[0], t_[1], z0 + .03), M['blackplastic'], bev=.001)
 # side panel (closed state)
 CUR[0] = 'panel'
-pan = mat('panel', (.03, .031, .035), .32, .7, bump=.04, bscale=2500, coat=.4)
+pan = mat('panel', (.02, .021, .024), .62, .35, bump=.08, bscale=2500, coat=.05)
 P = box('sidepanel', (TD - .004, TH - .004, .0016), (TX, TY, z0 + TW + .0008), pan, bev=.0008)
 # stamped recess + vent mesh near front
 box('panel_emboss', (.30, .34, .001), (TX - .05, TY, z0 + TW + .0018), pan, bev=.003)
@@ -358,29 +358,26 @@ box('panel_vent', (.05, .38, .0005), (X1 - .045, TY, z0 + TW + .0018), mesh, bev
 CUR[0] = 'screws_ph'
 SCREWS = [(X0 + .007, Y0 + .04), (X0 + .007, Y1 - .04)]
 def thumbscrew(name, x, y, kind):
-    zz = z0 + TW + .006
-    h = cyl(name, .0062, .008, (x - .006, y, z0 + TW - .008), M['zinc'], rot=(0, math.pi/2, 0), v=24)
-    # knurled head is along -x on rear face; we model head on rear lip
-    head = cyl(name + 'h', .0065, .006, (X0 - .004, y, z0 + TW - .01), M['zinc'], rot=(0, math.pi/2, 0), v=24)
+    zt = z0 + TW + .0016
+    head = cyl(name + 'h', .0042, .0022, (x, y, zt + .0011), M['zinc'], v=32, bev=.0008)
     if kind == 'ph':
         for a in (0, math.pi/2):
-            cut = box('c', (.003, .0085, .0016), (X0 - .007, y, z0 + TW - .01), M['zinc'], bev=0, rot=(a, 0, 0))
+            cut = box('c', (.0055, .0011, .003), (x, y, zt + .0024), M['zinc'], bev=0, rot=(0, 0, a))
             boolean(head, cut)
     else:
         bm = bmesh.new(); pts = []
         for k in range(12):
-            r = .0035 if k % 2 == 0 else .0022; a = k*math.pi/6
-            pts.append(bm.verts.new((0, r*math.cos(a), r*math.sin(a))))
-        f = bm.faces.new(pts); bmesh.ops.extrude_face_region(bm, geom=[f])
-        for v in bm.verts:
-            if abs(v.co.x) < 1e-6 and v not in pts: pass
+            r = .0021 if k % 2 == 0 else .0013; a = k*math.pi/6
+            pts.append(bm.verts.new((r*math.cos(a), r*math.sin(a), 0)))
+        bm.faces.new(pts)
         me = bpy.data.meshes.new('star'); bm.to_mesh(me)
         star = bpy.data.objects.new('star', me); S.collection.objects.link(star)
-        star.location = (X0 - .0075, y, z0 + TW - .01); star.scale = (.004/.0001 if False else 1, 1, 1)
-        sol = star.modifiers.new('s', 'SOLIDIFY'); sol.thickness = .004
+        star.location = (x, y, zt + .0012)
+        sol = star.modifiers.new('s', 'SOLIDIFY'); sol.thickness = .003; sol.offset = 0
         bpy.context.view_layer.objects.active = star; bpy.ops.object.modifier_apply(modifier='s')
         boolean(head, star)
     return head
+SCREWS = [(X0 + .012, Y0 + .04), (X0 + .012, Y1 - .04)]
 for i, (x, y) in enumerate(SCREWS): thumbscrew('screwph%d' % i, x, y, 'ph')
 CUR[0] = 'screws_tx'
 for i, (x, y) in enumerate(SCREWS): thumbscrew('screwtx%d' % i, x, y, 'tx')
@@ -389,10 +386,10 @@ for i, (x, y) in enumerate(SCREWS): thumbscrew('screwtx%d' % i, x, y, 'tx')
 CUR[0] = 'dust'
 dm = bpy.data.materials.new('dust'); N, L = nodes(dm); p = N['Principled BSDF']
 nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 70; nz.inputs['Detail'].default_value = 12; nz.inputs['Roughness'].default_value = .7
-cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .45; cr.color_ramp.elements[1].position = .62
+cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .47; cr.color_ramp.elements[1].position = .6
 cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].color = (1, 1, 1, 1)
 L.new(nz.outputs['Fac'], cr.inputs['Fac']); L.new(cr.outputs['Color'], p.inputs['Alpha'])
-p.inputs['Base Color'].default_value = (.42, .39, .34, 1); p.inputs['Roughness'].default_value = 1
+p.inputs['Base Color'].default_value = (.46, .44, .4, 1); p.inputs['Roughness'].default_value = 1
 b = N.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .8; L.new(nz.outputs['Fac'], b.inputs['Height']); L.new(b.outputs['Normal'], p.inputs['Normal'])
 dm.blend_method = 'BLEND' if hasattr(dm, 'blend_method') else None
 box('dust_top', (.024, TH - .02, .0006), (X1 + .015, TY, z0 + TW + .0042), dm, bev=0)
@@ -409,63 +406,63 @@ SX, SY = -.72, .40
 SL, SWd, SHt = .40, .058, .04
 st = box('strip_body', (SWd, SL, SHt), (SX, SY, SHt/2 + .0005), M['white'], bev=.008, seg=4)
 for i in range(6):
-    oy = SY + SL/2 - .07 - i*.052
+    oy = SY + SL/2 - .04 - i*.045
     # outlet face recess
     rc = box('rc', (.034, .04, .01), (SX, oy, SHt + .003), M['white'], bev=0)
     boolean(st, rc)
     o = box('outlet', (.033, .039, .004), (SX, oy, SHt - .003), mat('outletface', (.74, .74, .72), .4), bev=.0015)
-    box('outlet_dark', (.03, .036, .001), (SX, oy, SHt - .0055), mat('void', (0, 0, 0), 1), bev=0)
     for dx in (-.0065, .0065):
-        s_ = box('slot', (.0026, .0085, .02), (SX + dx, oy + .005, SHt - .002), M['white'], bev=0); boolean(o, s_)
-    g_ = cyl('gnd', .0032, .02, (SX, oy - .009, SHt - .002), M['white'], bev=0); boolean(o, g_)
+        box('slot', (.0026, .0085, .004), (SX + dx, oy + .005, SHt - .0028), mat('void', (0, 0, 0), 1), bev=0)
+    cyl('gnd', .0032, .004, (SX, oy - .009, SHt - .0028), mat('void', (0, 0, 0), 1), bev=0)
 box('switch', (.03, .03, .012), (SX, SY - SL/2 + .028, SHt + .002), mat('rocker', (.8, .05, .03), .25, trans=.3), bev=.003)
-cyl('breaker', .007, .01, (SX, SY - SL/2 + .065, SHt), M['blackplastic'])
-lab = plane('striplabel', (.02, .07), (SX, SY - SL/2 + .11, SHt + .0006), imgmat('stripl', T + 'striplabel.png', .5), rot=(0, 0, math.pi/2))
+cyl('breaker', .007, .01, (SX, SY - SL/2 + .07, SHt), M['blackplastic'])
 # strip cord: exits rear end (y+) and runs off bench toward wall
-SC = [(SX, SY + SL/2 + .005, .015), (SX - .005, SY + SL/2 + .08, .006), (SX - .02, .8, .006), (SX - .025, .9, -.01), (SX - .03, .91, -.3)]
+SC = [(SX, SY + SL/2 + .005, .015), (SX - .005, SY + SL/2 + .08, .0075), (SX - .02, .8, .0075), (SX - .025, .9, -.01), (SX - .03, .91, -.3)]
 tube('strip_cord', SC, .0045, M['rubber'])
 CUR[0] = 'fray'
 # frayed section close to strip at y ~ SY+SL/2+.05
 FY = SY + SL/2 + .045
-fr_j = mat('jacket_torn', (.012, .012, .013), .7)
-for cc, dx, dz in [((.55, .02, .01), -.0025, .002), ((.8, .8, .78), .002, .003), ((.05, .4, .07), 0, .006)]:
-    tube('wire', [(SX - .003 + dx*.3, FY - .012, .006 + dz*.2), (SX - .003 + dx, FY, .008 + dz), (SX - .004 + dx*.3, FY + .012, .006 + dz*.2)], .0016, mat('ins', cc, .35))
-for k in range(9):
-    a = random.uniform(0, 6.28)
-    tube('strand', [(SX - .003, FY - .003 + k*.0008, .0095), (SX - .003 + .006*math.cos(a), FY + .004*math.sin(a), .011 + random.uniform(0, .004))], .0003, M['copper'])
-# torn jacket ends
-for s in (-1, 1):
-    cyl('jacket', .0055, .006, (SX - .003, FY + s*.014, .006), fr_j, rot=(math.pi/2, 0, 0), bev=.001, r2=.0045)
+fr_j = mat('jacket_torn', (.02, .02, .022), .7)
+CXc = SX - .003
+for cc, off in [((.015, .015, .015), -.008), ((.8, .8, .78), .0), ((.05, .4, .07), .008)]:
+    tube('wire', [(CXc + off*.2, FY - .022, .0075), (CXc + off, FY - .008, .011), (CXc + off*1.1, FY + .006, .012), (CXc + off*.2, FY + .022, .0075)], .0021, mat('ins', cc, .35))
+for k in range(22):
+    a_ = random.uniform(0, 6.28); yy = FY + random.uniform(-.01, .01)
+    tube('strand', [(CXc + random.uniform(-.004, .004), yy, .011), (CXc + .011*math.cos(a_), yy + .006*math.sin(a_), .012 + random.uniform(0, .006))], .00035, M['copper'])
+for sgn in (-1, 1):
+    cyl('jacket', .0062, .008, (CXc, FY + sgn*.024, .0075), fr_j, rot=(math.pi/2, 0, 0), bev=.001, r2=.0048 if sgn > 0 else None)
+    for k in range(4):
+        box('flap', (.004, .006, .0008), (CXc + random.uniform(-.006, .006), FY + sgn*.018, .011), fr_j, bev=0, rot=(random.uniform(-.5, .5), random.uniform(-.6, .6), random.uniform(0, 3)))
 CUR[0] = 'tag_strip'
 # tag tied to strip cord
 tg = plane('tag_dnu', (.09, .045), (SX + .095, FY - .01, .004), imgmat('tagdnu', T + 'tag_dnu.png', .6), rot=(0, 0, math.radians(-8)))
 sol = tg.modifiers.new('s', 'SOLIDIFY'); sol.thickness = .0006
 tube('tag_string', [(SX - .003, FY + .016, .01), (SX + .02, FY + .01, .006), (SX + .055, FY - .006, .005)], .0006, mat('string', (.85, .82, .7), .8))
 
+CUR[0] = 'tag_vent'
+tv = plane('tag_dust', (.09, .045), (X1 + .12, Y1 - .08, .0045), imgmat('tagdust', T + 'tag_dust.png', .6), rot=(0, 0, math.radians(6)))
+sol = tv.modifiers.new('s', 'SOLIDIFY'); sol.thickness = .0006
+tube('tagv_string', [(X1 + .03, Y1 - .03, z0 + TW - .01), (X1 + .045, Y1 - .05, .01), (X1 + .075, Y1 - .075, .005)], .0006, mat('string2', (.85, .82, .7), .8))
 # ---------------- power cord (tower PSU at rear-left to strip) ----------------
 INLET = (X0 - .007, Y0 + .03, z0 + .14)
 CUR[0] = 'cord_in'
-OUT1 = (SX, SY + SL/2 - .07 - 2*.052, SHt + .012)  # 3rd outlet
+OUT1 = (SX, SY + SL/2 - .04 - 2*.045, SHt + .012)  # 3rd outlet
 cm = M['rubber']
 # C13 connector at PSU
 box('c13', (.03, .028, .024), (INLET[0] - .015, INLET[1], INLET[2]), M['blackplastic'], bev=.003)
-tube('pc_in', [(INLET[0] - .03, INLET[1], INLET[2]), (X0 - .09, Y0 + .02, .03), (-.45, .2, .006), (-.6, .22, .006), (SX + .055, OUT1[1] - .03, .012), (SX + .012, OUT1[1] - .002, OUT1[2] + .003)], .0042, cm)
+tube('pc_in', [(INLET[0] - .03, INLET[1], INLET[2]), (X0 - .09, Y0 + .02, .03), (-.45, .2, .0085), (-.6, .22, .0085), (SX + .075, OUT1[1] - .05, .0085), (SX + .05, OUT1[1] - .03, .016), (SX + .035, OUT1[1] - .016, .034), (SX + .02, OUT1[1] - .006, OUT1[2] + .002)], .0042, cm)
 box('plug_in', (.036, .032, .022), (SX + .006, OUT1[1], SHt + .012), M['blackplastic'], bev=.005, rot=(0, 0, math.radians(8)))
 CUR[0] = 'cord_out'
 box('c13', (.03, .028, .024), (INLET[0] - .015, INLET[1], INLET[2]), M['blackplastic'], bev=.003)
 PL = (-.43, .15, .012)
-tube('pc_out', [(INLET[0] - .03, INLET[1], INLET[2]), (X0 - .09, Y0 + .02, .03), (-.33, .09, .006), (-.38, .07, .006), (PL[0] + .025, PL[1] + .015, .01)], .0042, cm)
-pl = box('plug_out', (.036, .032, .022), (PL[0], PL[1], .012), M['blackplastic'], bev=.005)
+tube('pc_out', [(INLET[0] - .03, INLET[1], INLET[2]), (X0 - .09, Y0 + .02, .03), (-.33, .09, .0075), (-.38, .07, .0075), (PL[0] + .025, PL[1] + .015, .01)], .0042, cm)
+emp = bpy.data.objects.new('plugrot', None); S.collection.objects.link(emp); link(emp)
+parts = [box('plug_out', (.036, .032, .022), (0, 0, .012), M['blackplastic'], bev=.005)]
 for dz in (-.006, .006):
-    box('prong', (.018, .0016, .006), (PL[0] - .026, PL[1] + dz, .012), M['brass'], bev=.0003)
-cyl('gprong', .002, .018, (PL[0] - .026, PL[1], .006), M['brass'], rot=(0, math.pi/2, 0))
-for o in [pl] + [x for x in col('cord_out').objects if x.name.startswith(('prong', 'gprong'))]:
-    pass
-# rotate plug group about z
-emp = bpy.data.objects.new('plugrot', None); S.collection.objects.link(emp); link(emp); emp.location = PL
-for o in col('cord_out').objects:
-    if o.name.startswith(('plug_out', 'prong', 'gprong')):
-        o.parent = emp; o.matrix_parent_inverse = emp.matrix_world.inverted()
+    parts.append(box('prong', (.018, .0016, .006), (-.026, dz, .012), M['brass'], bev=.0003))
+parts.append(cyl('gprong', .002, .018, (-.026, 0, .006), M['brass'], rot=(0, math.pi/2, 0)))
+for o in parts: o.parent = emp
+emp.location = (PL[0], PL[1], 0)
 emp.rotation_euler = (0, 0, math.radians(-25))
 
 # ---------------- wrist strap ----------------
@@ -493,12 +490,12 @@ bpy.ops.mesh.primitive_torus_add(major_radius=.032, minor_radius=.006, location=
 bd = bpy.context.object; bd.scale = (1, .8, .75); setmat(bd, band); link(bd); smooth(bd)
 box('band_snap', (.022, .02, .01), (SPX - .066, SPY + .02, .01), M['steel'], bev=.003)
 coil('strapcoil', (SPX - .05, SPY + .02, .012), (SPX + .12, SPY - .03, .012), 14, .0065, .0013)
-tube('strapcord', [(SPX + .12, SPY - .03, .012), (SPX + .16, SPY - .04, .004), (SPX + .2, SPY + .02, .004)], .0018, coilm)
+tube('strapcord', [(SPX + .12, SPY - .03, .012), (SPX + .16, SPY - .04, .0075), (SPX + .2, SPY + .02, .0075)], .0018, coilm)
 clip('strapclip', (SPX + .23, SPY + .03, .006), math.radians(20))
 CUR[0] = 'strap_worn'
 # band on wrist off the bottom-right edge; coil cord from frame bottom to clip on mat ground snap
 coil('wcoil', (.92, -.28, .25), (.68, .06, .03), 16, .007, .0013)
-tube('wcord', [(.68, .06, .03), (.65, .1, .006), (.64, .125, .006)], .0018, coilm)
+tube('wcord', [(.68, .06, .03), (.65, .1, .0075), (.64, .125, .0075)], .0018, coilm)
 clip('wclip', (.625, .135, .008), math.radians(70))
 
 # ---------------- coffee cup ----------------
@@ -508,15 +505,17 @@ paper = mat('paper', (.86, .84, .8), .55, bump=.1, bscale=500)
 cyl('cup', .045, .12, (CPX, CPY, .06), paper, r2=.031 if False else None, v=64)
 c = col('cup').objects[-1]; c.modifiers.clear()
 bpy.data.objects.remove(c)
-bpy.ops.mesh.primitive_cone_add(radius1=.031, radius2=.044, depth=.12, location=(CPX, CPY, .06), vertices=64)
+bpy.ops.mesh.primitive_cone_add(radius1=.031, radius2=.044, depth=.12, location=(CPX, CPY, .06), vertices=64, end_fill_type='NOTHING')
 c = bpy.context.object; setmat(c, paper); link(c); smooth(c)
 sleevem = mat('cupsleeve', (.42, .28, .16), .8, bump=.4, bscale=800)
 bpy.ops.mesh.primitive_cone_add(radius1=.0385, radius2=.0425, depth=.05, location=(CPX, CPY, .07), vertices=64)
 c = bpy.context.object; setmat(c, sleevem); link(c); smooth(c)
 lidm = mat('lid', (.03, .03, .03), .3)
-cyl('lid', .047, .008, (CPX, CPY, .124), lidm, v=64, bev=.003)
-cyl('lidtop', .038, .006, (CPX, CPY, .13), lidm, v=64, bev=.003)
-box('sip', (.016, .006, .004), (CPX - .02, CPY - .012, .133), mat('hole', (0, 0, 0), .9), bev=.001)
+bpy.ops.mesh.primitive_torus_add(major_radius=.0445, minor_radius=.0022, location=(CPX, CPY, .12), major_segments=64, minor_segments=10)
+rim = bpy.context.object; setmat(rim, paper); link(rim); smooth(rim)
+cof = mat('coffee', (.06, .025, .01), .04, coat=1.)
+cyl('coffee', .0415, .002, (CPX, CPY, .108), cof, v=64, bev=0)
+cyl('cupbottom', .031, .002, (CPX, CPY, .001), paper, v=64, bev=0)
 # coffee spill ring/drip on mat
 
 
@@ -528,12 +527,13 @@ box('meter_face', (.078, .17, .004), (MX, MY + .005, .045), mat('meterbody', (.0
 plane('meter_label', (.075, .1125), (MX, MY - .025, .0475), imgmat('mface', T + 'meterface.png', .5))
 plane('lcd', (.06, .027), (MX, MY + .058, .0475), imgmat('lcd', T + 'lcd.png', .15))
 box('lcdbezel', (.068, .035, .002), (MX, MY + .058, .0465), M['blackplastic'], bev=.001)
-dial = cyl('dial', .024, .008, (MX, MY - .02, .051), mat('dial', (.06, .06, .07), .4), v=48, bev=.002)
-box('dial_ptr', (.006, .036, .006), (MX, MY - .02, .056), mat('dialp', (.1, .1, .1), .4), bev=.002, rot=(0, 0, math.radians(-40)))
+dial = cyl('dial', .024, .008, (MX, MY - .0388, .051), mat('dial', (.06, .06, .07), .4), v=48, bev=.002)
+box('dial_ptr', (.006, .036, .006), (MX, MY - .0388, .056), mat('dialp', (.1, .1, .1), .4), bev=.002, rot=(0, 0, math.radians(150)))
+cyl('dial_dot', .0017, .002, (MX - .0145*.5, MY - .0388 - .0145*.866, .0595), M['white'], v=16)
 for i, xx in enumerate((-.03, -.01, .01, .03)):
     cyl('jack', .0045, .004, (MX + xx, MY - .072, .048), mat('jack%d' % i, (.6, .05, .03) if i in (0, 3) else (.03, .03, .03), .4))
-tube('probe_r', [(MX + .03, MY - .072, .05), (MX + .04, MY - .12, .01), (MX - .02, MY - .16, .006), (MX - .11, MY - .1, .006)], .0022, mat('probered', (.6, .03, .02), .4))
-tube('probe_b', [(MX + .01, MY - .072, .05), (MX + .0, MY - .11, .01), (MX - .05, MY - .135, .006), (MX - .12, MY - .07, .006)], .0022, M['rubber'])
+tube('probe_r', [(MX + .03, MY - .072, .05), (MX + .04, MY - .12, .01), (MX - .02, MY - .16, .0075), (MX - .11, MY - .1, .0075)], .0022, mat('probered', (.6, .03, .02), .4))
+tube('probe_b', [(MX + .01, MY - .072, .05), (MX + .0, MY - .11, .01), (MX - .05, MY - .135, .0075), (MX - .12, MY - .07, .0075)], .0022, M['rubber'])
 for nm, p_, m_ in (('pr', (MX - .11, MY - .1), mat('probered', (.6, .03, .02), .4)), ('pb', (MX - .12, MY - .07), M['blackplastic'])):
     cyl(nm, .005, .08, (p_[0] - .035, p_[1] + .02, .006), m_, rot=(0, math.pi/2, math.radians(-30)), bev=.002)
 
@@ -543,9 +543,10 @@ BX, BY = .52, .4
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=60, y_subdivisions=80, size=1, location=(BX, BY, .004), rotation=(0, 0, math.radians(8)))
 bg = bpy.context.object; bg.scale = (.17, .23, 1); bpy.ops.object.transform_apply(scale=True)
 for v in bg.data.vertices:
-    x, y = v.co.x, v.co.y
+    dx_, dy_ = v.co.x - BX, v.co.y - BY; c8, s8 = math.cos(math.radians(8)), math.sin(math.radians(8))
+    x, y = dx_*c8 + dy_*s8, -dx_*s8 + dy_*c8
     edge = min(.085 - abs(x), .115 - abs(y))
-    v.co.z += .004*min(1, edge/.02) + .0016*math.sin(x*140 + y*30) * math.sin(y*90) + .001*math.sin(x*40 + y*70)
+    v.co.z += .004*min(1, edge/.02) + .0012*math.sin(x*38 + y*11) * math.sin(y*29 - x*7) + .0007*math.sin(x*23 - y*41)
 bagm = bpy.data.materials.new('bag'); N, L = nodes(bagm); p = N['Principled BSDF']
 ti = N.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(T + 'bagprint.png')
 mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(ti.outputs['Alpha'], mx.inputs['Factor'])
@@ -556,7 +557,6 @@ L.new(mxr.outputs[0], p.inputs['Metallic'])
 setmat(bg, bagm); link(bg); smooth(bg)
 box('bagseal', (.17, .006, .002), (BX - .016, BY + .113, .009), mat('seal', (.5, .5, .52), .3, .6), bev=.001, rot=(0, 0, math.radians(8)))
 # RAM stick shape inside bag
-box('bag_ram', (.133, .031, .003), (BX, BY - .01, .0095), mat('baginside', (.12, .2, .15), .45, .3), bev=.001, rot=(0, 0, math.radians(8)))
 
 # ---------------- floor cable ----------------
 CUR[0] = 'cable_walk'
@@ -579,8 +579,8 @@ tr = box('ptray', (.11, .07, .014), (-.40, .66, .007), trm, bev=.006, seg=3)
 inn = box('ptray_in', (.1, .06, .02), (-.40, .66, .016), trm, bev=0); boolean(tr, inn)
 for i in range(9):
     x_ = -.40 + random.uniform(-.04, .04); y_ = .66 + random.uniform(-.022, .022)
-    cyl('pscrew', .0035, .0025, (x_, y_, .0045), M['zinc'], v=16)
-    cyl('pshank', .0018, .008, (x_ + .004, y_, .004), M['zinc'], rot=(0, math.pi/2, random.uniform(0, 3)), v=10, bev=0)
+    cyl('pscrew', .0035, .0025, (x_, y_, .0085), M['zinc'], v=16)
+    cyl('pshank', .0018, .008, (x_ + .004, y_, .008), M['zinc'], rot=(0, math.pi/2, random.uniform(0, 3)), v=10, bev=0)
 # ---------------- camera, lights, world ----------------
 cam = bpy.data.cameras.new('cam'); cam.lens = 41; cam.sensor_width = 36
 CO = bpy.data.objects.new('cam', cam); S.collection.objects.link(CO); S.camera = CO
@@ -599,7 +599,7 @@ w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (.32, .33, .35, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = .25
 
 S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'
-S.cycles.use_denoising = True
+S.cycles.use_denoising = True; S.cycles.max_bounces = 6; S.cycles.transparent_max_bounces = 8
 S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = -.45
 try: S.view_settings.look = 'AgX - Medium High Contrast'
 except Exception: pass
@@ -607,13 +607,14 @@ S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode 
 
 # ---------------- render control ----------------
 ALL = list(COLS)
-def show(only, catchers=()):
+def show(only, catchers=(), holds=()):
     for n, c in COLS.items():
         vis = n in only or n in catchers
         c.hide_render = not vis
         for o in c.objects:
             o.hide_render = not vis
             o.is_shadow_catcher = (n in catchers)
+            o.visible_shadow = n not in holds
 
 def render(path, w, h, samples):
     S.render.resolution_x, S.render.resolution_y = w, h; S.cycles.samples = samples
@@ -651,5 +652,53 @@ if __name__ == '__main__':
         states = sys.argv[sys.argv.index('--') + 2].split(',')
         show(['base', 'tower_body'] + states)
         render('/tmp/b3d/preview.png', int(sys.argv[-2]) if len(sys.argv)>4 and sys.argv[-2].isdigit() else 800, (int(sys.argv[-2])*5//8) if len(sys.argv)>4 and sys.argv[-2].isdigit() else 500, int(sys.argv[-1]) if sys.argv[-1].isdigit() else 24)
+    elif mode == 'layers':
+        import os
+        out = '/tmp/b3d/layers/'; os.makedirs(out, exist_ok=True)
+        smp = int(sys.argv[sys.argv.index('--') + 2])
+        only = sys.argv[sys.argv.index('--') + 3].split(',') if len(sys.argv) > sys.argv.index('--') + 3 else None
+        LAY = {
+          'tower_closed': (['tower_body', 'panel'], []), 'tower_open': (['tower_body', 'tower_inside'], []),
+          'screws_ph': (['screws_ph'], ['tower_body', 'panel']), 'screws_tx': (['screws_tx'], ['tower_body', 'panel']),
+          'dust_closed': (['dust', 'dust_panel'], ['tower_body', 'panel']), 'dust_open': (['dust', 'dust_open'], ['tower_body', 'tower_inside']),
+          'strip': (['strip'], []), 'fray': (['fray'], []), 'tag_strip': (['tag_strip'], ['strip']),
+          'cord_in': (['cord_in'], ['strip']), 'cord_out': (['cord_out'], []),
+          'strap_mat': (['strap_mat'], []), 'strap_worn': (['strap_worn'], []),
+          'cup': (['cup'], []), 'tag_vent': (['tag_vent'], ['tower_body', 'panel']), 'meter': (['meter'], []), 'bag': (['bag'], []),
+          'cable_walk': (['cable_walk'], []), 'cable_routed': (['cable_routed'], []),
+        }
+        meta = {}
+        vl = bpy.context.view_layer
+        def lc(n): return vl.layer_collection.children[n]
+        if only is None or 'base' in only:
+            for n in COLS: lc(n).holdout = False
+            show(['base']); S.render.film_transparent = False
+            render(out + 'base.png', 1600, 1000, smp)
+        S.render.film_transparent = True
+        for name, (vis, hold) in LAY.items():
+            if only and name not in only: continue
+            for n in COLS: lc(n).holdout = n in hold
+            show(vis + hold, catchers=[] if name in ('dust_closed', 'dust_open', 'screws_ph', 'screws_tx') else ['base'], holds=hold)
+            xs, ys = project([o for n in vis for o in COLS[n].objects])
+            S.render.use_border = True; S.render.use_crop_to_border = False
+            S.render.border_min_x = max(0, min(xs) - .045); S.render.border_max_x = min(1, max(xs) + .06)
+            S.render.border_min_y = max(0, 1 - max(ys) - .07); S.render.border_max_y = min(1, 1 - min(ys) + .045)
+            render(out + name + '.png', 1600, 1000, smp)
+            S.render.use_border = False
+        for n in COLS: lc(n).holdout = False
+        # boxes
+        for name, (vis, hold) in LAY.items():
+            objs = [o for n in vis for o in COLS[n].objects]
+            xs, ys = project(objs)
+            if xs: meta[name] = [round(min(xs)*1600), round(min(ys)*1000), round(max(xs)*1600), round(max(ys)*1000)]
+        meta['paths'] = {'cord_in': curve_px('pc_in', 'cord_in'), 'cord_out': curve_px('pc_out', 'cord_out'),
+                         'cable_walk': curve_px('cat6', 'cable_walk')}
+        for nm in ('esdmat', 'benchtop'):
+            xs, ys = project([bpy.data.objects[nm]]); meta[nm] = [round(min(xs)*1600), round(min(ys)*1000), round(max(xs)*1600), round(max(ys)*1000)]
+        xs, ys = project([o for o in COLS['dust'].objects]); meta['vent'] = [round(min(xs)*1600), round(min(ys)*1000), round(max(xs)*1600), round(max(ys)*1000)]
+        xs, ys = project([o for o in COLS['fray'].objects]); meta['frayzone'] = [round(min(xs)*1600), round(min(ys)*1000), round(max(xs)*1600), round(max(ys)*1000)]
+        xs, ys = project([bpy.data.objects['strip_body']]); meta['strip_body'] = [round(min(xs)*1600), round(min(ys)*1000), round(max(xs)*1600), round(max(ys)*1000)]
+        xs, ys = project([o for o in COLS['screws_ph'].objects]); meta['screws'] = [round(min(xs)*1600), round(min(ys)*1000), round(max(xs)*1600), round(max(ys)*1000)]
+        json.dump(meta, open(out + 'meta.json', 'w'), indent=1)
     elif mode == 'blend':
         bpy.ops.wm.save_as_mainfile(filepath='/tmp/b3d/scene.blend')

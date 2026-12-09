@@ -7,10 +7,15 @@ Open `index.html` in any modern browser. No server or install is needed. All ima
 
 ## Layout
 - `index.html`: the whole game (HTML, CSS, JS, embedded WebP images).
+- `assets/render/`: the Blender render layers used by the game.
 - `assets/`: source WebP images and `CREDITS.json` (openly licensed photos with attribution).
 - `previews/`: screenshots.
-- `tools/blender/scene.py`: Blender (bpy 4.x/5.x) scene for the 3D-rendered workbench, in progress. Run with
-  `python scene.py -- preview <layer,layer,...> <samples>` using a Python that has `bpy` (`pip install bpy`).
+- `tools/blender/scene.py`: Blender (bpy 5.x) model of the workbench. One camera and one light rig; every changeable object is its own collection.
+  - Preview: `python scene.py -- preview <collection,collection,...> 1600 48`
+  - All game layers: `python scene.py -- layers 48` (writes PNGs and `meta.json` hit boxes to `/tmp/b3d/layers/`; add a comma list to render only some)
+- `tools/blender/integrate.py`: crops the layers to WebP, writes `assets/render/`, and embeds them, the hit boxes and `scene3d.js` into `index.html`.
+- `tools/blender/scene3d.js`: the in-game scene module that stacks the render layers.
+- `tools/test-playthrough.js`: headless Chrome playthrough (playwright-core): `node test-playthrough.js /path/to/index.html`.
 - `tools/blender/tex.py`: generates the procedural textures the scene uses (Pillow, numpy). Writes to `/tmp/b3d/tex/`.
 - `tools/photos/`: scripts from the earlier photo version (Commons search, background removal, asset build).
 

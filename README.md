@@ -16,7 +16,7 @@ Open `index.html` in any modern browser. No server or install is needed. All ima
 - `tools/blender/integrate.py`: crops the layers to WebP, writes `assets/render/`, and embeds them, the hit boxes and `scene3d.js` into `index.html`.
 - `tools/blender/scene3d.js`: the in-game scene module that stacks the render layers.
 - `tools/test-playthrough.js`: headless Chrome playthrough (playwright-core): `node test-playthrough.js /path/to/index.html`.
-- `tools/blender/tex.py`: generates the procedural textures the scene uses (Pillow, numpy). Writes to `/tmp/b3d/tex/`.
+- `tools/blender/tex.py` and `tex2.py`: generate the textures the scene uses (Pillow, numpy). Run both before the scene. They write to `/tmp/b3d/tex/`.
 - `tools/photos/`: scripts from the earlier photo version (Commons search, background removal, asset build).
 
 ## Data and privacy

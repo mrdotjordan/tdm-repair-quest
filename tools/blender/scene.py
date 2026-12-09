@@ -156,7 +156,11 @@ L.new(mp.outputs['Vector'], br.inputs['Vector'])
 nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 60; nz.inputs['Detail'].default_value = 10
 mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['Factor'].default_value = .18
 L.new(br.outputs['Color'], mx.inputs[6]); mx.inputs[7].default_value = (.3, .3, .29, 1); L.new(nz.outputs['Fac'], mx.inputs['Factor'])
-L.new(mx.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .38
+sc = N.new('ShaderNodeTexNoise'); sc.inputs['Scale'].default_value = 3; sc.inputs['Detail'].default_value = 12; sc.inputs['Roughness'].default_value = .65
+scr = N.new('ShaderNodeValToRGB'); scr.color_ramp.elements[0].position = .55; scr.color_ramp.elements[1].position = .75
+L.new(sc.outputs['Fac'], scr.inputs['Fac'])
+mx2 = N.new('ShaderNodeMix'); mx2.data_type = 'RGBA'; L.new(scr.outputs['Color'], mx2.inputs['Factor']); L.new(mx.outputs[2], mx2.inputs[6]); mx2.inputs[7].default_value = (.17, .17, .16, 1)
+L.new(mx2.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .38
 bb = N.new('ShaderNodeBump'); bb.inputs['Strength'].default_value = .2; L.new(br.outputs['Fac'], bb.inputs['Height']); L.new(bb.outputs['Normal'], p.inputs['Normal'])
 FLOOR = plane('floor', (6, 6), (0, -1.5, -.9), floorm)
 
@@ -167,7 +171,10 @@ cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (.17, .1, .0
 L.new(wv.outputs['Fac'], cr.inputs['Fac']); L.new(cr.outputs['Color'], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .45
 if 'Coat Weight' in p.inputs: p.inputs['Coat Weight'].default_value = .08; p.inputs['Coat Roughness'].default_value = .25
 BENCH = box('benchtop', (2.4, 0.9, .04), (0, .45, -.02), benchm, bev=.004)
+bt = plane('bench_top_tex', (2.4, .9), (0, .45, .0002), imgmat('benchtex', T + 'bench.jpg', .5, bump=.04, ext='EXTEND'))
+box('edgeband', (2.4, .006, .04), (0, .003, -.02), mat('edgeband', (.11, .07, .04), .45), bev=.0015)
 box('apron', (2.3, .03, .10), (0, .03, -.09), M['steelblack'], bev=.002)
+box('crossbar', (2.2, .04, .04), (0, .1, -.7), M['steelblack'], bev=.002)
 for x in (-1.1, 1.1):
     box('leg', (.05, .05, .86), (x, .06, -.47), M['steelblack'])
 box('shelf', (2.3, .5, .02), (0, .5, -.75), mat('shelf', (.3, .3, .32), .5), bev=.003)
@@ -193,6 +200,11 @@ nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 6
 mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (.045, .1, .16, 1); mx.inputs[7].default_value = (.035, .085, .14, 1)
 L.new(nz2.outputs['Fac'], mx.inputs['Factor']); L.new(mx.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .72
 MAT = box('esdmat', (1.36, .66, .003), (0, .42, .0015), esd, bev=.0015)
+mt = imgmat('esdtex', T + 'esdmat.jpg', .7)
+Nn, Ll = mt.node_tree.nodes, mt.node_tree.links; pp = Nn['Principled BSDF']
+nzm = Nn.new('ShaderNodeTexNoise'); nzm.inputs['Scale'].default_value = 1400; nzm.inputs['Detail'].default_value = 3
+bmm = Nn.new('ShaderNodeBump'); bmm.inputs['Strength'].default_value = .18; Ll.new(nzm.outputs['Fac'], bmm.inputs['Height']); Ll.new(bmm.outputs['Normal'], pp.inputs['Normal'])
+plane('esd_top', (1.355, .655), (0, .42, .00305), mt)
 # mat ground snap + ground cord to back
 cyl('snap', .008, .004, (.64, .13, .005), M['steel'])
 tube('matground', [(.64, .13, .006), (.72, .2, .004), (.74, .5, .004), (.78, .86, .01)], .0022, mat('greencord', (.03, .2, .06), .5))
@@ -348,6 +360,29 @@ for x_, y_ in [(MBX + .02, MBY - .02), (MBX - .05, MBY - .01)]:
 tube('fpanel', [(X1 - .02, Y0 + .1, z0 + .02), (MBX + .1, MBY - .14, z0 + .02), (MBX + .09, MBY - .145, z0 + .02)], .0015, mat('fpw', (.15, .15, .15), .5))
 for t_ in [(X0 + .03, MBY - .02), (X0 + .03, Y1 - .05)]:
     box('ziptie', (.004, .012, .012), (t_[0], t_[1], z0 + .03), M['blackplastic'], bev=.001)
+
+# --- extra interior detail ---
+for dx, dy in [(-.11, -.14), (-.11, .14), (.11, -.14), (.11, .14), (0, .14), (0, -.0)]:
+    cyl('mbscrew', .0032, .0015, (MBX + dx, MBY + dy, z0 + .0175), M['zinc'], v=16)
+grom = mat('grommet', (.015, .015, .016), .6)
+for gy in (MBY + .1, MBY, MBY - .1):
+    gb = box('grommet', (.03, .022, .004), (X1 - .075, gy, z0 + .006), grom, bev=.004)
+box('cable_hole_dark', (.024, .016, .001), (X1 - .075, MBY - .1, z0 + .0082), mat('voiddark', (0, 0, 0), 1), bev=0)
+tube('usb3hdr', [(X1 - .075, MBY - .1, z0 + .01), (X1 - .09, MBY - .115, z0 + .02), (MBX + .11, MBY - .12, z0 + .022)], .0035, mat('usb3blue', (.03, .1, .45), .4))
+tube('hdaudio', [(X1 - .075, MBY - .09, z0 + .01), (MBX + .05, MBY - .16, z0 + .02), (X0 + .05, Y0 + .115, z0 + .02)], .0016, M['blackplastic'])
+tube('sata_data', [(MBX + .114, MBY - .07, z0 + .022), (MBX + .14, MBY - .08, z0 + .03), (X1 - .09, Y0 + .1, z0 + .1)], .0022, mat('sataRed', (.5, .03, .02), .4))
+box('pcie8_plug', (.022, .008, .012), (X0 + .24, GY - .022, z0 + .128), M['blackplastic'], bev=.001)
+for cxp, cyp in [(MBX + .118, MBY - .045), (X0 + .03, MBY - .0)]:
+    box('cabletie', (.004, .016, .016), (cxp, cyp, z0 + .036), M['blackplastic'], bev=.001)
+plane('ssd_label', (.08, .03), (X1 - .09, Y0 + .055, z0 + .1031), imgmat('ssdlab', T + 'ssd.png', .5))
+for i in range(2):
+    pl_ = plane('ram_label', (.006, .1), (MBX + .065 + i*.016, MBY + .045, z0 + .0502), imgmat('ramlab', T + 'ram.png', .5))
+# GPU: fin stack visible along the open long edge of the shroud
+for i in range(40):
+    box('gpufin', (.0006, .028, .1), (X0 + .03 + i*.0062, GY - .02, z0 + .072), M['alu'], bev=0)
+box('gpu_shroud_top', (.27, .036, .006), (X0 + .149, GY - .02, z0 + .127), gpu_sh, bev=.002)
+# fan hub stickers on front fans (facing +x, visible at angle) and cpu fan (facing -y)
+plane('cpufan_hub', (.04, .04), (CX, CY - .0535, z0 + .095), imgmat('hub1', T + 'fanhub.png', .5), rot=(math.pi/2, 0, 0))
 # side panel (closed state)
 CUR[0] = 'panel'
 pan = mat('panel', (.02, .021, .024), .62, .35, bump=.08, bscale=2500, coat=.05)
@@ -355,6 +390,7 @@ P = box('sidepanel', (TD - .004, TH - .004, .0016), (TX, TY, z0 + TW + .0008), p
 # stamped recess + vent mesh near front
 box('panel_emboss', (.30, .34, .001), (TX - .05, TY, z0 + TW + .0018), pan, bev=.003)
 box('panel_vent', (.05, .38, .0005), (X1 - .045, TY, z0 + TW + .0018), mesh, bev=0)
+plane('asset_tag', (.07, .033), (X0 + .12, Y1 - .05, z0 + TW + .0024), imgmat('asset', T + 'asset.png', .45))
 CUR[0] = 'screws_ph'
 SCREWS = [(X0 + .007, Y0 + .04), (X0 + .007, Y1 - .04)]
 def thumbscrew(name, x, y, kind):
@@ -414,6 +450,9 @@ for i in range(6):
     for dx in (-.0065, .0065):
         box('slot', (.0026, .0085, .004), (SX + dx, oy + .005, SHt - .0028), mat('void', (0, 0, 0), 1), bev=0)
     cyl('gnd', .0032, .004, (SX, oy - .009, SHt - .0028), mat('void', (0, 0, 0), 1), bev=0)
+cyl('strain', .007, .02, (SX, SY + SL/2 + .008, .016), M['blackplastic'], rot=(math.pi/2, 0, 0), r2=.0048)
+for oy_ in (SY - SL/2 + .012, SY + SL/2 - .012):
+    cyl('stripscrew', .0025, .001, (SX, oy_, SHt + .0005), M['zinc'], v=12)
 box('switch', (.03, .03, .012), (SX, SY - SL/2 + .028, SHt + .002), mat('rocker', (.8, .05, .03), .25, trans=.3), bev=.003)
 cyl('breaker', .007, .01, (SX, SY - SL/2 + .07, SHt), M['blackplastic'])
 # strip cord: exits rear end (y+) and runs off bench toward wall
@@ -646,6 +685,7 @@ def curve_px(name, layer):
     c = world_to_camera_view(S, CO, o.matrix_world @ bps[-1].co); pts.append((round(c.x*1600), round((1-c.y)*1000)))
     return pts
 
+RW, RH = 2400, 1500
 if __name__ == '__main__':
     mode = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'preview'
     if mode == 'preview':
@@ -673,7 +713,7 @@ if __name__ == '__main__':
         if only is None or 'base' in only:
             for n in COLS: lc(n).holdout = False
             show(['base']); S.render.film_transparent = False
-            render(out + 'base.png', 1600, 1000, smp)
+            render(out + 'base.png', RW, RH, smp)
         S.render.film_transparent = True
         for name, (vis, hold) in LAY.items():
             if only and name not in only: continue
@@ -683,7 +723,7 @@ if __name__ == '__main__':
             S.render.use_border = True; S.render.use_crop_to_border = False
             S.render.border_min_x = max(0, min(xs) - .045); S.render.border_max_x = min(1, max(xs) + .06)
             S.render.border_min_y = max(0, 1 - max(ys) - .07); S.render.border_max_y = min(1, 1 - min(ys) + .045)
-            render(out + name + '.png', 1600, 1000, smp)
+            render(out + name + '.png', RW, RH, smp)
             S.render.use_border = False
         for n in COLS: lc(n).holdout = False
         # boxes

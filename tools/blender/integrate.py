@@ -13,18 +13,18 @@ os.makedirs(AD+'render',exist_ok=True)
 for n in names:
     im=Image.open(LD+n+'.png').convert('RGBA')
     if n=='base':
-        bb=(0,0,1600,1000); out=im.convert('RGB'); q=90
+        bb=(0,0,im.width,im.height); out=im.convert('RGB'); q=88
     else:
         r,g,b_,al=im.split(); import numpy as np; A=np.array(al).astype(int); bb0=Image.fromarray((A>0).astype(np.uint8)*255).getbbox()
         x0,y0,x1,y1=bb0; edge=np.concatenate([A[y0+1,x0:x1],A[y1-2,x0:x1],A[y0:y1,x0+1],A[y0:y1,x1-2]]); th=int(np.percentile(edge,90))+3
         A=np.clip((A-th)*255/(255-th),0,255).astype(np.uint8); al=Image.fromarray(A); im=Image.merge('RGBA',(r,g,b_,al)); print(n,'th',th)
         a=al.point(lambda v:255 if v>0 else 0); bb=a.getbbox()
         if not bb: print('empty',n); continue
-        bb=(max(0,bb[0]-2),max(0,bb[1]-2),min(1600,bb[2]+2),min(1000,bb[3]+2)); out=im.crop(bb); q=84
+        bb=(max(0,bb[0]-2),max(0,bb[1]-2),min(im.width,bb[2]+2),min(im.height,bb[3]+2)); out=im.crop(bb); q=84
     buf=io.BytesIO(); out.save(buf,'WEBP',quality=q,method=6); b=buf.getvalue()
     open(AD+'render/'+n+'.webp','wb').write(b)
     data['L_'+n]='data:image/webp;base64,'+base64.b64encode(b).decode()
-    LAYER[n]=[bb[0],bb[1],bb[2]-bb[0],bb[3]-bb[1]]
+    k=1600/im.width; LAYER[n]=[round(bb[0]*k,2),round(bb[1]*k,2),round((bb[2]-bb[0])*k,2),round((bb[3]-bb[1])*k,2)]
     print(n,LAYER[n],len(b)//1024,'KB')
 s=s[:i]+'const ASSET_DATA='+json.dumps(data)+s[j:]
 # credits

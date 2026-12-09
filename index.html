@@ -4264,13 +4264,13 @@ function simState(id){const b=M.b;if(M.alt)return M.alt.pick===id?'Chosen':'';
 function simScene(){const c=M.c,b=M.b,act=activeObjs(c,M.s);const held=M.alt?'look':M.held;
  let s=`<svg viewBox="0 0 1600 1000" role="group" aria-label="Workbench seen from above. Holding: ${esc(kitName(held))}. Each object is a button." data-held="${esc(held)}">${sceneBg()}`;
  const cupAt=(dx,dy,k)=>{const r=LAYER.cup;if(!r)return'';const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;return`<g transform="translate(${cx+dx} ${cy+dy}) scale(${k}) translate(${-cx} ${-cy})">${LIMG('cup')}</g>`};
- const draw=id=>{if(id==='tower'){if(b.panelOpen)return LIMG('tower_open');const key=c.state.screws==='torx'?'screws_tx':'screws_ph',r=LAYER[key];
+ const draw=id=>{if(id==='tower'){if(b.panelOpen)return LIMG('tower_open');const key=c.state.screws==='torx'?'screws_tx':'screws_ph',r=LAYER[key];const one=key==='screws_tx'?'screw_tx_':'screw_ph_';if(LAYER[one+'0']&&LAYER[one+'1'])return LIMG('tower_closed')+SCREWS.map((_,i)=>b.screws[i]==='out'?'':LIMG(one+i)).join('');
    const clip=r?SCREWS.map((_,i)=>b.screws[i]==='out'?'':`<rect x="${r[0]-4}" y="${i?r[1]+r[3]/2:r[1]-4}" width="${r[2]+8}" height="${r[3]/2+4}"/>`).join(''):'';
    return LIMG('tower_closed')+(clip?`<clipPath id="scl">${clip}</clipPath><g clip-path="url(#scl)">${LIMG(key)}</g>`:'')}
-  if(id==='drink'){if(!b.drinkPresent||M.carry==='drink')return'';return b.drinkSpot==='mat'?cupAt(28,405,1):LIMG('cup')}
+  if(id==='drink'){if(!b.drinkPresent){return b.drinkSpot==='break'&&LAYER.cup_shelf?LIMG('cup_shelf'):LAYER.shelf_empty?LIMG('shelf_empty'):''}if(M.carry==='drink')return LAYER.shelf_empty?LIMG('shelf_empty'):'';return b.drinkSpot==='mat'?(LAYER.cup_mat?LIMG('cup_mat'):cupAt(28,405,1)):LIMG('cup')+(LAYER.shelf_empty?LIMG('shelf_empty'):'')}
   return drawObj(id,c,b)};
  const order=['mat',...DRAW_ORDER.filter(x=>x!=='mat')];
- for(const id of order){if(!c.objects.includes(id))continue;const o=OBJ[id];let[x,y,w,h]=boxOf(id,b);if(id==='drink'&&b.drinkSpot==='mat'){x+=28;y+=405}const on=act.includes(id);
+ for(const id of order){if(!c.objects.includes(id))continue;const o=OBJ[id];let[x,y,w,h]=boxOf(id,b);if(id==='drink'&&b.drinkSpot==='mat'){if(LAYER.cup_mat)[x,y,w,h]=LAYER.cup_mat;else{x+=28;y+=405}}const on=act.includes(id);
   if(!on&&!M.alt){s+=`<g aria-hidden="true">${draw(id)}</g>`;continue}
   const sel=M.sel===id,p=hitPath(id,b);
   const hit=p?`<path d="${p}" stroke="transparent" stroke-width="44" fill="none" class="hit" pointer-events="stroke"/>`:`<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="transparent" stroke="${sel?'#F4BF62':'transparent'}" stroke-width="${sel?5:0}"/>`;

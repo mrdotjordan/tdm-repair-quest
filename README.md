@@ -5,6 +5,9 @@ An offline, browser-based repair game for TDM (Technology Devices Maintenance, 1
 ## Run it
 Open `index.html` in any modern browser. No server or install is needed. All images are embedded in the file.
 
+## How it plays
+You are a technician in a repair shop. The shop floor has a job board of customer work orders: a training job where the lead tech talks you through it, then solo jobs. On the bench you pick a tool from the tray (Look, Hands, drivers, ESD-safe vacuum, “Do not use” tag, cable cover, and some wrong-for-the-job tools) and use it on the object itself: carry the cup to the break-room shelf, pull the plug, clip the strap to wrist and mat, back out each panel screw with the driver that fits, tag out a frayed strip, then slide the panel off. Mistakes play out as they would at a real bench, and the shop lead stops any attempt to open a powered case. Every action works by click, by keyboard (tool button, then object) or by dragging a tool onto an object. Teacher presets, evidence logging and files work as before; the evidence evaluator reads the bench actions.
+
 ## Layout
 - `index.html`: the whole game (HTML, CSS, JS, embedded WebP images).
 - `assets/render/`: the Blender render layers used by the game.

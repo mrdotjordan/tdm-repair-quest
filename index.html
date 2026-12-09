@@ -84,6 +84,18 @@ body.focus .aux{display:none}
 .reward{display:flex;gap:.6rem;align-items:center;padding:.5rem .7rem;border:1.5px solid var(--teal);border-radius:8px;margin:.3rem 0;background:var(--card)}
 @media (prefers-reduced-motion:no-preference){body:not(.still) .btn{transition:background .15s,border-color .15s}}
 @media(max-width:600px){h1{font-size:1.5rem}.unit{grid-template-columns:3.4rem minmax(0,1fr)}.unit .d{grid-column:1/3}.unit>.btn,.unit>.pill{grid-column:2}}
+.tray{display:flex;flex-direction:column;gap:.35rem;margin:0 0 .5rem}.tray .row{gap:.35rem}
+.tray .btn.tool{flex-direction:column;gap:.1rem;min-width:64px;min-height:44px;padding:.2rem .35rem;font-size:.74rem;border-color:var(--line);line-height:1.15}
+.tray .btn.tool img{width:44px;height:22px;object-fit:contain;background:#eceae4;border-radius:4px}.tray .ti{font-size:1.1rem;line-height:22px;height:22px}
+.tray .btn.tool[aria-pressed=true]{border-color:var(--navy);background:var(--amber);color:#142C3C;box-shadow:inset 0 0 0 2px var(--navy)}
+.scene svg[data-held]:not([data-held=look]) .obj{cursor:crosshair}.zone{cursor:pointer}.zone:focus{outline:none}.zone:focus-visible rect{stroke:#F4BF62;stroke-width:8}
+.obj.screw:hover .hit,.obj.screw:focus-visible .hit{stroke:#F4BF62}
+.fb.stop{border-color:var(--bad);border-width:3px;font-weight:600}
+.brief{border-left:6px solid var(--amber);margin-bottom:1rem}.brief h1{font-size:1.5rem;font-weight:600}
+.quote{font-size:1.08rem;font-style:italic}
+.jobs{list-style:none;padding:0;margin:.4rem 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.8rem}
+.job{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:.8rem .9rem;display:flex;flex-direction:column}.job .row{margin-top:auto}.job.locked{opacity:.7}
+.dragghost{position:fixed;pointer-events:none;z-index:20;background:var(--amber);color:#142C3C;border-radius:8px;padding:.2rem .5rem;font-size:.85rem;font-weight:600;transform:translate(-50%,-130%)}
 @media print{.top,.tabs,.btn{display:none}body{background:#fff;color:#000}}
 </style>
 </head>
@@ -100,7 +112,7 @@ const ASSET_CREDITS=[{"use": "Workbench scene (every object on the bench)", "fil
 <script>
 {
 /* ---------- Content (embedded so the page runs from a file with no server) ---------- */
-const CONTENT_VERSION='0.1.0-prototype', SCHEMA=1, CACHE_KEY='tdm-repair-quest-cache-v1';
+const CONTENT_VERSION='0.2.0-sim', SCHEMA=1, CACHE_KEY='tdm-repair-quest-cache-v1';
 const UNITS=[
 ['Y1U01','Safety & Tools',15,'2.1 2.2 2.3 2.4 7.6','Open the repair center: hazards, tools, workstation, ESD, heat and dust.'],
 ['Y1U02','Computer Internal Hardware, Compatibility & Power Systems',20,'6.4 6.5 7.2 7.3 7.4 7.10','Build a compatible workstation and plan power capacity.'],
@@ -268,48 +280,52 @@ function describe(id){const b=M.b,c=M.c,lvl={picture:0,short:1,technical:2}[M.s.
 /* ---------- Mission runtime ---------- */
 const activeObjs=(c,s)=>s.target==='alternate'?c.altPair:s.reasoning==='single'?c.objects.filter(x=>x!=='vent'&&x!=='meter'&&x!=='bag'):c.objects;
 const hazardsFor=(c,s)=>s.target==='alternate'?[c.altPair.find(x=>c.hazards.includes(x))]:c.hazards.filter(h=>activeObjs(c,s).includes(h));
-function initBench(c,s){const b={cord:c.state.cord,vent:c.state.vent,ventPlan:false,strip:c.state.strip,stripTagged:false,drinkPresent:c.objects.includes('drink'),cableInWalk:c.objects.includes('floorcable'),strapOn:false,panelOpen:false,classified:{},fixed:{}};if(s.target!=='alternate'&&s.reasoning==='single')b.vent='clean';return b}
+function initBench(c,s){const b={sim:2,cord:c.state.cord,vent:c.state.vent,strip:c.state.strip,stripTagged:false,stripTaped:false,stripSwitch:'on',drinkPresent:c.objects.includes('drink'),drinkSpot:'bench',cableInWalk:c.objects.includes('floorcable'),strapWrist:false,strapClip:false,strapOn:false,screws:['in','in'],marred:false,panelOpen:false,fixed:{},tags:[]};if(s.target!=='alternate'&&s.reasoning==='single')b.vent='clean';return b}
 function freshCase(Lr){const done=Lr.attempts.filter(a=>a.phase==='check'&&a.status==='complete').map(a=>a.caseVariantId);return CHECK_CASES.find(x=>!done.includes(x))}
 function startAttempt(caseId,preview){const Lr=preview?S.learners[V.tl]:L();const {r,src}=resolve(Lr);const c=CASES[caseId];const phase=c.phase;
  const snapshot=JSON.stringify(r);const n=Lr.attempts.length+1;
  const a={attemptId:`ATT-${Lr.alias}-${String(n).padStart(4,'0')}-${Math.random().toString(36).slice(2,6).toUpperCase()}`,unitId:'Y1U01',missionId:MISSION_ID,caseVariantId:caseId,phase,contentVersion:CONTENT_VERSION,targetType:r.target,targetText:TARGET[r.target],settingsId:'SET-'+hash(snapshot),settings:{resolved:r,sources:src},startedAt:now(),events:[],prompts:[],state:null,status:'in-progress',completedAt:null,ticket:null,evidence:[],safetyFail:false,teacher:{rubric:{},decision:'pending',reason:''}};
- M={a,c,s:r,b:initBench(c,r),sel:null,tool:null,sub:'bench',fb:null,hintLevel:0,preview:!!preview,doc:{},alt:r.target==='alternate'?{pick:null,msg:null}:null,verify:{}};
+ M={a,c,s:r,b:initBench(c,r),sel:null,held:'look',carry:null,briefed:false,sub:'bench',fb:null,hintLevel:0,preview:!!preview,doc:{},alt:r.target==='alternate'?{pick:null,msg:null}:null,verify:{}};
  if(!preview){Lr.attempts.push(a);touch()}
  if(r.prompts==='step'||r.prompts==='worked')prompt('step-checklist',true,'Step-by-step checklist shown');
  persist();}
-function resumeAttempt(a){const c=CASES[a.caseVariantId];const st=a.state||{};M={a,c,s:a.settings.resolved,b:st.b||initBench(c,a.settings.resolved),sel:st.sel||null,tool:st.tool||null,sub:st.sub||'bench',fb:null,hintLevel:st.hintLevel||0,preview:false,doc:st.doc||{},alt:a.settings.resolved.target==='alternate'?(st.alt||{pick:null,msg:null}):null,verify:st.verify||{}}}
-function persist(){if(!M||M.preview)return;M.a.state={b:M.b,sel:M.sel,tool:M.tool,sub:M.sub,hintLevel:M.hintLevel,doc:M.doc,alt:M.alt,verify:M.verify};touch()}
+function resumeAttempt(a){const c=CASES[a.caseVariantId];const st=a.state||{};const ok=st.b&&st.b.sim===2;M={a,c,s:a.settings.resolved,b:ok?st.b:initBench(c,a.settings.resolved),sel:ok?st.sel||null:null,held:ok?st.held||'look':'look',carry:ok?st.carry||null:null,briefed:true,sub:ok?st.sub||'bench':'bench',fb:null,hintLevel:st.hintLevel||0,preview:false,doc:st.doc||{},alt:a.settings.resolved.target==='alternate'?(st.alt||{pick:null,msg:null}):null,verify:st.verify||{}}}
+function persist(){if(!M||M.preview)return;M.a.state={b:M.b,sel:M.sel,held:M.held,carry:M.carry,briefed:M.briefed,sub:M.sub,hintLevel:M.hintLevel,doc:M.doc,alt:M.alt,verify:M.verify};touch()}
 function log(action,target,value){M.a.events.push({sequence:M.a.events.length+1,at:now(),action,target,value});persist()}
 function prompt(type,reveals,text){if(M.a.prompts.some(p=>p.type===type&&p.text===text))return;M.a.prompts.push({at:now(),type,reveals,text})}
 const practice=()=>M.c.phase==='practice'||M.preview&&M.c.phase==='practice';
 function feedback(good,specific,neutral){M.fb=M.c.phase==='practice'?{good,t:specific}:{good:null,t:neutral||'Recorded.'};say(M.fb.t)}
-function locked(id){return M.c.phase==='check'&&M.s.retry==='first'&&M.b.classified[id]!=null}
 
 function nextStep(){const c=M.c,b=M.b,hz=hazardsFor(c,M.s);
  if(M.alt)return!M.alt.pick?'Choose the thing that is not safe.':'Choose what to tell the technician.';
- for(const h of hz)if(b.classified[h]!=='hazard')return`Inspect the ${OBJ[h].label.toLowerCase()} and report it as a hazard.`;
- for(const h of hz)if(!b.fixed[h])return`Choose a fix for the ${OBJ[h].label.toLowerCase()}.`;
- if(!b.strapOn)return'Put on the wrist strap and clip it to the mat.';
- if(!b.panelOpen)return`Choose the ${TOOLS[c.tool][0]} and open the side panel.`;
- if(M.sub==='verify')return'Check each statement that is true now.';return'Write the service note.'}
-function steps(){const b=M.b,hz=hazardsFor(M.c,M.s);return[['Find each hazard',hz.every(h=>b.classified[h]==='hazard')],['Fix each hazard',hz.every(h=>b.fixed[h])],['Put on the wrist strap',b.strapOn],['Choose a tool that fits the screws',b.panelOpen],['Open the side panel',b.panelOpen],['Check the bench',M.sub==='document'||M.sub==='done'],['Write the service note',M.sub==='done']]}
-const STRAT=['Check the whole work area before you choose a tool.','For each object, ask: could this hurt a person or damage the computer?','Look closely at the screw heads before you pick a driver.'];
+ if(M.carry)return'Put the cup somewhere away from the bench.';
+ for(const h of hz)if(!b.fixed[h])return FIX[h].find(f=>f[2]===1)[1]+'.';
+ if(!b.strapOn)return'Put the wrist strap on and clip it to the mat.';
+ if(b.screws.some(x=>x!=='out'))return`Hold the ${TOOLS[c.tool][0]} and remove each side-panel screw.`;
+ if(!b.panelOpen)return'With your hands, slide the side panel off the tower.';
+ if(M.sub==='bench')return'Start the safety walkaround.';
+ if(M.sub==='verify')return'Check each statement that is true now.';return'Close out the work order.'}
+function steps(){const b=M.b,hz=hazardsFor(M.c,M.s);return[['Make each hazard safe',hz.every(h=>b.fixed[h])],['Put on the wrist strap and clip it to the mat',b.strapOn],['Remove the side-panel screws',b.screws.every(x=>x==='out')],['Slide the side panel off',b.panelOpen],['Do the safety walkaround',M.sub==='document'||M.sub==='done'],['Close out the work order',M.sub==='done']]}
+const STRAT=['Look over the whole bench before you pick up a tool.','For each object, ask: could this hurt a person or damage the computer?','Use Look on the tower to see the screw heads before you pick a driver.'];
 
 /* ---------- Evidence evaluator (criterion level; never changes target or supports) ---------- */
 function evaluate(a){const c=CASES[a.caseVariantId],s=a.settings.resolved,ev=a.events,out=[];
  const add=(std,cid,text,first,final,safety)=>out.push({standardId:std,criterionId:cid,text,first,final,safety:!!safety});
- const firstOf=(act,t)=>ev.find(e=>e.action===act&&e.target===t),lastOf=(act,t)=>ev.filter(e=>e.action===act&&e.target===t).pop();
  if(s.target==='alternate'){const hz=hazardsFor(c,s)[0];const p=ev.filter(e=>e.action==='alt-pick'),r=ev.filter(e=>e.action==='alt-report');
   add('2.1','alt-recognize','Recognize one unsafe condition (alternate target)',p[0]?.target===hz,p.length?p[p.length-1].target===hz:false);
   const tr=ev.find(e=>e.action==='teacher-entry');
   add('2.1','alt-report','Report it to a technician (alternate target)',tr?'pending':r[0]?.value==='report',tr?'pending':r.length?r[r.length-1].value==='report':false);return out}
  const hz=hazardsFor(c,s),gen=hz.filter(h=>!OBJ[h].env),env=hz.filter(h=>OBJ[h].env);
- add('2.1','identify-hazards','Identify each unsafe condition on the bench',gen.every(h=>firstOf('classify',h)?.value==='hazard'),gen.every(h=>lastOf('classify',h)?.value==='hazard'));
- add('2.1','correct-hazards','Choose a safe correction for each hazard',gen.every(h=>firstOf('fix',h)?.value?.ok),gen.every(h=>lastOf('fix',h)?.value?.ok));
- if(env.length)add('7.6','environment','Recognize an environmental threat to equipment and plan prevention',env.every(h=>firstOf('classify',h)?.value==='hazard'&&firstOf('fix',h)?.value?.ok),env.every(h=>lastOf('classify',h)?.value==='hazard'&&lastOf('fix',h)?.value?.ok));
- const opens=ev.filter(e=>e.action==='open');
- add('2.4','power-esd','Disconnect power and use ESD protection before opening the case',opens.length?!!opens[0].value.safe:false,opens.some(o=>o.value.safe&&o.value.toolOk),true);
- add('2.2','tool','Select the tool that fits the fasteners',opens.length?!!opens[0].value.toolOk:false,opens.some(o=>o.value.toolOk&&o.value.safe));
+ const opens=ev.filter(e=>e.action==='open'),o1=opens[0]?.sequence??Infinity,pre=e=>e.sequence<o1;
+ const fixes=h=>ev.filter(e=>e.action==='fix'&&e.target===h),lock=a.phase==='check'&&s.retry==='first';
+ const firstOk=h=>fixes(h)[0]?.value?.ok===true,lastOk=h=>{const f=fixes(h);return lock?firstOk(h):f.length?f[f.length-1].value.ok===true:false};
+ const mis=ev.filter(e=>e.action==='misflag');
+ add('2.1','identify-hazards','Notice each unsafe condition and act on it before opening the case',gen.every(h=>fixes(h).some(pre))&&!mis.some(pre),gen.every(h=>fixes(h).length>0));
+ add('2.1','correct-hazards','Make each hazard safe with a correct fix',gen.every(firstOk),gen.every(lastOk));
+ if(env.length)add('7.6','environment','Recognize an environmental threat to equipment and deal with it safely',env.every(firstOk),env.every(lastOk));
+ add('2.4','power-esd','Disconnect power and use ESD protection before opening the case',opens.length?!!opens[0].value.safe:false,opens.some(o=>o.value.safe),true);
+ const uns=ev.filter(e=>e.action==='unscrew');
+ add('2.2','tool','Select the tool that fits the fasteners',uns.length?!!uns[0].value.toolOk:false,uns.some(u=>u.value.toolOk)&&opens.some(o=>o.value.safe));
  const vf=ev.filter(e=>e.action==='verify');add('2.1','verify','Verify the bench is safe before internal work',vf[0]?.value.ok||false,vf.length?vf[vf.length-1].value.ok:false);
  const d=ev.find(e=>e.action==='document');add('2.1','document','Document hazards, corrections and prevention',d?d.value.auto:false,d?d.value.auto:false);
  return out}
@@ -323,57 +339,172 @@ const REWARDS={'strap-kit':['ESD wrist strap added to your bench kit','Earned by
 function topbar(){const Lr=L();const saved=S.lastExport?`Exported ${tlocal(S.lastExport.at)}${S.dirty?' · changes since export':''}`:'Not exported yet';
  return`<div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="6" width="22" height="22" rx="3" fill="#0D6357"/><rect x="9" y="11" width="10" height="3" fill="#F7F5EE"/><path d="M22 26 l8 -8" stroke="#F4BF62" stroke-width="4" stroke-linecap="round"/></svg><div><b>TDM Repair Quest</b><small>Community device repair center · prototype</small></div></div>
  <span class="chip" title="Active learner">Technician ${esc(Lr.alias)} · Intern</span><span class="chip">${esc(saved)}</span>
- ${V.view!=='board'?`<button class="btn" data-act="go" data-a="board">Mission board</button>`:''}
+ ${V.view!=='board'?`<button class="btn" data-act="go" data-a="board">Shop floor</button>`:''}
  <button class="btn p" data-act="export-progress">Export progress</button><button class="btn" data-act="load">Load file</button><button class="btn" data-act="switch">Switch learner</button><button class="btn" data-act="go" data-a="teacher">Teacher</button>`}
-function board(){const Lr=L(),{r}=resolve(Lr);const inprog=Lr.attempts.find(a=>a.status==='in-progress');const pr=Lr.attempts.some(a=>a.phase==='practice'&&a.status==='complete');const checks=Lr.attempts.filter(a=>a.phase==='check'&&a.status==='complete').length;
- let nx,btn;if(inprog){nx=`Resume ${CASES[inprog.caseVariantId].title}.`;btn=`<button class="btn p big" data-act="open-mission">Resume work order</button>`}else if(!pr){nx='Open the Safety & Tools work order. Start with the customer request.';btn=`<button class="btn p big" data-act="open-mission">Open work order</button>`}else if(checks<2){nx=`Practice is done. Start fresh bench check ${checks+1} of 2.`;btn=`<button class="btn p big" data-act="open-mission">Start bench check</button>`}else{nx='Both bench checks are recorded. Your teacher reviews them next. You can replay practice any time.';btn=`<button class="btn big" data-act="open-mission">Replay practice</button>`}
- const card=u=>{const live=u.id==='Y1U01',open=S.unlocks[u.id],rev=S.review[u.id];const st=live?(pr?`<span class="pill ok">Practice done · checks ${checks}/2</span>`:`<span class="pill ok">Available</span>`):open?`<span class="pill warn">Unlocked · content in production</span>`:`<span class="pill muted">Planned</span>`;
-  return`<li class="unit${live?' live':''}"><span class="n">Y${u.year} · U${u.num}</span><span class="t">${esc(u.title)}</span>${live?`<button class="btn p" data-act="open-mission">Open</button>`:st}<span class="d">${esc(u.blurb)} ${u.days} class days · ${esc(u.stds)}${rev?' · Review assigned':''}${live?' · '+st:''}</span></li>`};
- return`${S.sample?`<div class="banner">Prototype with two fictional sample learners: TECH-014 starts on preset A, TECH-022 on preset D with picture-supported reading and teacher-entered responses. Use Switch learner to compare them.</div>`:''}
- ${cacheOk?'':`<div class="banner">Progress is in this session only. Export a save before closing.</div>`}
- <div class="grid2"><section class="card next" aria-labelledby="wn"><h1 id="wn">Mission board</h1><p><b>What to do next:</b> ${esc(nx)}</p><div class="row">${btn}${r.audio==='on'?`<button class="btn q" data-act="speak" data-a="${esc(nx)}">Read aloud</button>`:''}</div></section>
- <section class="card aux"><h2>Your bench kit</h2>${Lr.rewards.length?Lr.rewards.map(k=>`<div class="reward"><b>${esc(REWARDS[k][0])}</b><span class="small muted">${esc(REWARDS[k][1])}</span></div>`).join(''):'<p class="muted">Finish practice to add your first tool. Rewards stay once earned.</p>'}<p class="small muted">Role: Intern. Technician and Senior Tech gates are set by your teacher.</p></section></div>
- <div class="years">${[1,2].map(y=>`<section class="card" aria-labelledby="y${y}"><h2 id="y${y}">Year ${y===1?'One · TDM 1':'Two · TDM 2'}</h2><ol style="list-style:none;padding:0;margin:0">${UNITS.filter(u=>u.year===y).map(card).join('')}</ol></section>`).join('')}</div>
- <p class="small muted">Unit order and days follow the 2026 draft scope and sequence. Only Y1 U1 has playable content in this prototype; the other 19 units show where their missions will go. <button class="btn q" data-act="credits">Photo credits</button></p>`}
+/* ---------- Bench simulator: hold a tool, use it on a real object ---------- */
+const KIT={look:['Look','Inspect without touching'],hand:['Hands','Pick up, plug, unplug, put on'],vacuum:['ESD-safe vacuum','Pulls dust out without static'],tag:['“Do not use” tag','Takes equipment out of service'],cover:['Cable cover','Holds a cable along the bench base'],tape:['Electrical tape','Insulating tape'],cloth:['Damp cloth','A cloth wet with water']};
+const DRIVERS=['phillips2','flat','torx','hex'];
+const kitName=t=>(KIT[t]||TOOLS[t]||[t])[0];
+function kitFor(c,s){return['look','hand',...toolList(c,s.tools),...(s.reasoning==='single'?['vacuum','tag','cover']:['vacuum','tag','cover','tape','cloth'])].filter((v,i,a)=>a.indexOf(v)===i)}
+const SCREWS=['top','bottom'];
+function screwBox(i){const r=LAYER.screws_ph||LAYER.screws_tx||[588,132,20,360];const cx=r[0]+r[2]/2,cy=i===0?r[1]+Math.min(22,r[3]/4):r[1]+r[3]-Math.min(22,r[3]/4);return[cx-34,cy-34,68,68]}
+const isHaz=id=>hazardsFor(M.c,M.s).includes(id);
+const lead=t=>M.c.phase==='practice'?'Lead tech: '+t:t;
+/* What the held tool can do to an object right now. Each verb: [id,label]. */
+function verbs(t,id){const b=M.b,V=[];if(t==='look'||M.carry)return V;
+ if(id.startsWith('screw-'))return b.panelOpen?V:[['turn',t==='hand'?'Try to turn the screw by hand':`Turn the screw out with the ${kitName(t)}`]];
+ if(t==='hand'){
+  if(id==='drink'&&b.drinkPresent)V.push(['pickup','Pick up the cup']);
+  if(id==='cord')V.push(b.cord==='plugged'?['unplug','Pull the plug out of the power strip']:['replug','Plug it back into the power strip']);
+  if(id==='strip'){if(b.cord==='plugged'&&b.stripSwitch!=='off')V.push(['switchoff','Flip the strip’s switch off']);if(b.stripSwitch==='off')V.push(['switchon','Flip the strip’s switch back on']);if(b.strip==='frayed'&&!b.stripTagged)V.push(['reseat','Unplug the strip from the wall and plug it back in'])}
+  if(id==='floorcable'&&b.cableInWalk)V.push(['tighten','Pull the cable tight across the walkway']);
+  if(id==='strap'){if(!b.strapWrist)V.push(['wrist','Put the band on your wrist']);if(!b.strapClip)V.push(['clip','Clip the lead onto the mat’s ground snap']);if(b.strapWrist&&b.strapClip)V.push(['strapoff','Take the strap off'])}
+  if(id==='tower'&&!b.panelOpen)V.push(['slide','Slide the side panel off']);
+  if(id==='bag')V.push(['openbag','Open the antistatic bag']);
+  if(id==='meter')V.push(['meteron','Switch the multimeter on']);
+ }
+ if(t==='vacuum'&&id==='vent')V.push(['vacuum','Vacuum the intake grille and fan']);
+ if(t==='cloth'&&id==='vent')V.push(['wipe','Wipe the intake with the damp cloth']);
+ if(t==='tape'&&(id==='strip'||id==='cord'))V.push(['tape','Wrap tape around the cord']);
+ if(t==='tag'&&['strip','cord','meter','tower'].includes(id)&&!(id==='strip'&&b.stripTagged))V.push(['tag','Hang a “Do not use” tag on it']);
+ if(t==='cover'&&id==='floorcable'&&b.cableInWalk)V.push(['route','Press the cable into a cable cover along the bench base']);
+ return V}
+function noVerb(t,id){if(M.carry)return'Your hands are full. Put the cup down first.';
+ if(DRIVERS.includes(t))return id==='tower'&&!M.b.panelOpen?'Use the driver on a screw head. The side-panel screws are on the left edge of the tower.':'Nothing here to unscrew.';
+ if(t==='multimeter')return'The meter is not needed to prepare the bench.';if(t==='retriever')return'Nothing has been dropped.';
+ return`The ${kitName(t).toLowerCase()} has no use on the ${(OBJ[id]?.label||'screw').toLowerCase()}.`}
+function fixLog(id,choice,ok){if(!isHaz(id)){log('misflag',id,{choice});return}
+ log('fix',id,{choice,ok});M.b.fixed[id]=!!ok}
+/* Apply a verb: change the bench, log the decision, describe what happened. */
+function doVerb(t,id,v){const b=M.b,c=M.c,pr=c.phase==='practice';let msg='',good=null;
+ const wrong=(h,choice)=>{const f=FIX[h].find(x=>x[0]===choice);return f&&typeof f[2]==='string'?f[2]:''};
+ log('act',id,{tool:t,verb:v});
+ switch(v){
+ case'pickup':M.carry='drink';msg='You are holding the cup. Choose where to put it.';break;
+ case'unplug':b.cord='unplugged';fixLog('cord','unplug',true);msg='You pull the plug out of the strip. The tower has no power connection now.';good=true;break;
+ case'replug':b.cord='plugged';if(isHaz('cord')){fixLog('cord','replug',false);good=false}msg='The plug is back in the strip. The tower is connected to power again.';if(pr)msg+=' '+lead('Leave it unplugged while you work inside.');break;
+ case'switchoff':b.stripSwitch='off';if(b.cord==='plugged'&&isHaz('cord')){fixLog('cord','switch',false);good=false;msg='The strip’s switch light goes dark. The tower’s plug is still in the strip.'+(pr?' '+lead(wrong('cord','switch')):'')}else msg='The strip’s switch light goes dark.';break;
+ case'switchon':b.stripSwitch='on';msg='The strip’s switch light is on again.';break;
+ case'reseat':fixLog('strip','reseat',false);good=false;msg='You unplug the strip and plug it back in. The split in the cord is still there.'+(pr?' '+lead(wrong('strip','reseat')):'');break;
+ case'tighten':fixLog('floorcable','tight',false);good=false;msg='The cable is tight now, still across the walkway at ankle height.'+(pr?' '+lead(wrong('floorcable','tight')):'');break;
+ case'route':b.cableInWalk=false;fixLog('floorcable','route',true);good=true;msg='You press the cable into the cover along the bench base. The walkway is clear.';break;
+ case'wrist':b.strapWrist=true;msg='The band is snug on your wrist.';break;
+ case'clip':b.strapClip=true;msg='The lead clips onto the mat’s ground snap.';break;
+ case'strapoff':b.strapWrist=b.strapClip=false;b.strapOn=false;log('strap','strap',false);msg='You take the strap off.';break;
+ case'openbag':msg=b.strapOn?'The memory stays sealed until the install. Leave the bag closed for now.':'You stop before opening it. Static from your hand could damage the memory.';break;
+ case'meteron':msg='The meter is not needed to prepare the bench. You leave it off.';break;
+ case'vacuum':{if(b.vent!=='dusty'){msg='The intake is already clean.';break}const plugged=b.cord==='plugged';b.vent='clean';fixLog('vent',plugged?'clean-plugged':'clean',!plugged);good=!plugged;msg='The vacuum pulls the dust out of the grille and the fan.'+(plugged&&pr?' '+lead('Unplug the tower before you clean it, even on the outside.'):'');break}
+ case'wipe':if(b.vent==='dusty'){fixLog('vent','wet',false);good=false;msg='The damp cloth smears the dust into a gray paste on the grille.'+(pr?' '+lead(wrong('vent','wet')):'')}else msg='You wipe the grille. It is already clean.';break;
+ case'tape':if(id==='strip'&&b.strip==='frayed'){b.stripTaped=true;fixLog('strip','tape',false);good=false;msg='The tape covers the copper, but the cord inside is still damaged.'+(pr?' '+lead(wrong('strip','tape')):'')}else{log('misflag',id,{choice:'tape'});good=false;msg='There is no damage on this cord to cover.'}break;
+ case'tag':if(id==='strip'&&b.strip==='frayed'){b.stripTagged=true;fixLog('strip','tag',true);good=true;msg='You hang a red DO NOT USE tag on the strip. It is out of service until it is replaced.'}else{log('misflag',id,{choice:'tag'});good=false;msg=`You tag the ${OBJ[id].label.toLowerCase()} out of service.`+(pr?' '+lead((SAFE_WHY[id]||'That one is fine.')+' Take the tag back off.'):'');b.tags=(b.tags||[]).concat(id)}break;
+ case'slide':return slidePanel();
+ }
+ if(b.strapWrist&&b.strapClip&&!b.strapOn){b.strapOn=true;log('strap','strap',true);msg+=' Static can drain through the mat now.';good=true}
+ M.fb={good:pr?good:null,t:msg};say(msg);persist()}
+function dropCup(where){const b=M.b,pr=M.c.phase==='practice';M.carry=null;
+ if(where==='break'){b.drinkPresent=false;b.drinkSpot='break';fixLog('drink','break',true);M.fb={good:pr?true:null,t:'The cup is on the break-room shelf, away from the bench.'}}
+ else{b.drinkSpot='mat';fixLog('drink','mat',false);M.fb={good:pr?false:null,t:'You set the cup down at the far end of the mat.'+(pr?' '+lead(FIX.drink[1][2]):'')}}
+ say(M.fb.t);persist()}
+function turnScrew(i,t){const b=M.b,c=M.c,pr=c.phase==='practice',sc=b.screws[i];if(sc==='out')return;
+ const ok=t===c.tool;log('unscrew','screw-'+SCREWS[i],{tool:t,toolOk:ok,plugged:b.cord==='plugged'});let msg;
+ if(ok){b.screws[i]='out';msg=`The ${SCREWS[i]} screw backs out. You drop it in the parts tray.`+(b.screws.every(x=>x==='out')?' Both screws are out.':'')}
+ else if(t==='hand')msg='It is too tight to turn by hand.';
+ else if(t==='flat'&&c.tool==='phillips2'){b.marred=true;msg='The flat blade slips out of the cross-shaped slot and scratches the screw head.'}
+ else if(DRIVERS.includes(t))msg=`The ${kitName(t)} tip does not seat in this screw head.`;
+ else msg=noVerb(t,'tower');
+ if(!ok&&pr&&DRIVERS.includes(t))msg+=' '+lead('Look closely at the screw head and match the tip to it.');
+ M.fb={good:pr?ok:null,t:msg};say(msg);persist()}
+function slidePanel(){const b=M.b,c=M.c,pr=c.phase==='practice';const left=b.screws.filter(x=>x!=='out').length;
+ if(left){M.fb={good:null,t:`The panel will not move. ${left===2?'Two screws still hold':'One screw still holds'} it.`};say(M.fb.t);persist();return}
+ const plugged=b.cord==='plugged';const v={tool:c.tool,plugged,strap:b.strapOn,safe:!plugged&&b.strapOn,toolOk:true};log('open','tower',v);
+ if(!v.safe)M.fb={good:false,stop:true,t:pr?(plugged?'Shop lead: Stop. That tower is still plugged into the strip. Never open a case that is connected to power.':'Shop lead: Stop. Put on your wrist strap and clip it to the mat before you open the case.'):'The shop lead stops you before the panel comes off. Check the bench before you open the case.'};
+ else{b.panelOpen=true;M.fb={good:pr?true:null,t:'The side panel slides off. The inside of the tower is open for the install. Next: the safety walkaround.'}}
+ say(M.fb.t);persist()}
+function useOn(id){const t=M.held;M.sel=id.startsWith('screw-')?'tower':id;
+ if(t==='look'){if(!id.startsWith('screw-'))log('inspect',id,null);M.fb=null;return}
+ if(id.startsWith('screw-')){turnScrew(SCREWS.indexOf(id.slice(6)),t);return}
+ const vs=verbs(t,id);if(vs.length===1){doVerb(t,id,vs[0][0]);return}
+ if(!vs.length){M.fb={good:null,t:noVerb(t,id)};say(M.fb.t)}else M.fb=null}
 
-const STAGES=[['receive','Receive'],['prepare','Prepare'],['learn','Learn'],['practice','Practice'],['solve','Solve'],['verify','Verify'],['document','Document']];
-function stageKey(){if(V.stage!=='bench')return V.stage;if(M.c.phase==='practice')return'practice';return M.sub==='verify'?'verify':M.sub==='document'?'document':M.sub==='done'?'done':'solve'}
-function mission(){const k=stageKey(),idx=STAGES.findIndex(s=>s[0]===k);const alt=resolveActive().target==='alternate';
- const st=`<ol class="stepper aux" aria-label="Mission steps">${STAGES.filter(s=>!alt||!['verify','document'].includes(s[0])).map((s,i)=>`<li class="${s[0]===k?'on':(idx>i||k==='done')?'done':''}" ${s[0]===k?'aria-current="step"':''}>${s[1]}</li>`).join('')}</ol>`;
- const pv=M&&M.preview?`<div class="banner">Teacher preview of ${esc(V.tl)} — nothing is recorded. <button class="btn" data-act="end-preview">End preview</button></div>`:'';
- if(V.stage==='bench')return pv+st+(M.sub==='done'?debrief():bench());
- const r=resolveActive(),c=CASES['bench-2'];const say1=t=>r.audio==='on'?`<button class="btn q" data-act="speak" data-a="${esc(t)}">Read aloud</button>`:'';
- if(V.stage==='receive'){const req=r.reading==='technical'?'Customer reports the system is slow and has approved a memory upgrade. Before any internal work, prepare the bench to shop safety standards.':'A customer wants more memory in their computer. First, make the bench safe.';
-  return pv+st+`<section class="card" aria-labelledby="h"><h1 id="h">Work order: open the repair center</h1><div class="grid2"><div><p class="muted small">Y1 U1 Safety & Tools · fictional customer</p><p style="font-size:1.15rem">“${esc(c.request)}”</p><p><b>Goal:</b> ${esc(req)}</p><p><b>What to do next:</b> Read the goal. Then choose Next.</p><div class="row"><button class="btn p big" data-act="stage" data-a="prepare">Next: Prepare</button>${say1(c.request+' '+req)}</div></div><svg class="pic hero" viewBox="0 0 1600 1000" aria-label="Photo of the workbench from above: a desktop tower on an ESD mat, a wrist strap, a power strip and a drink">${sceneBg()}${['strip','tower','cord','bag','drink','strap'].map(id=>drawObj(id,c,initBench(c,r))).join('')}</svg></div></section>`}
- if(V.stage==='prepare'){const V2=[['Hazard','Something that could hurt a person or damage equipment.','Example: a cable across the floor where people walk.'],['ESD (electrostatic discharge)','A small static shock that can damage computer parts, even when you cannot feel it.','Example: touching a memory stick after walking on carpet.'],['Ground','A safe path for static to drain away.','Example: a wrist strap clipped to the ESD mat.'],['Disconnect power','Unplug the cord so no electricity reaches the computer.','Example: pull the plug out of the power strip.']];
-  return pv+st+`<section class="card"><h1>Prepare</h1><p><b>Permission:</b> The customer signed the work order. You may open the case after the bench is safe.</p><div class="grid2">${V2.map(v=>`<div class="panel"><h3>${esc(v[0])}</h3><p>${esc(v[1])}</p><p class="muted small">${esc(v[2])}</p></div>`).join('')}</div><p><b>Tools on this job:</b> ESD mat, ESD wrist strap, and a driver that fits the case screws.</p><div class="row"><button class="btn p big" data-act="stage" data-a="learn">Next: Learn</button>${say1(V2.map(v=>v[0]+'. '+v[1]).join(' '))}</div></section>`}
- if(V.stage==='learn'){const W=['Look over the whole bench before touching anything.','Report anything that could hurt a person or the computer: liquids, cables in walkways, damaged cords, dust.','Fix or remove each hazard. Tag damaged equipment and take it out of service.','Unplug the computer. Then put on the wrist strap and clip it to the mat.','Look at the screw heads. Choose the driver whose tip matches.','After the panel is off, check the bench again and write what you did.'];
-  return pv+st+`<section class="card"><h1>Learn: watch a technician</h1><p class="muted">Optional worked example (I Do). You can skip it.</p><ol>${W.map(w=>`<li><p>${esc(w)}</p></li>`).join('')}</ol><div class="row"><button class="btn p big" data-act="start-practice">Start practice</button>${say1(W.join(' '))}</div></section>`}
- return''}
+function simState(id){const b=M.b;if(M.alt)return M.alt.pick===id?'Chosen':'';
+ return{cord:b.cord==='plugged'?'Plugged in':'Unplugged',drink:M.carry==='drink'?'In your hand':b.drinkSpot==='mat'?'Far end of the mat':'',strap:b.strapOn?'Worn and clipped':b.strapWrist?'On your wrist':b.strapClip?'Clipped to the mat':'',tower:b.panelOpen?'Panel off':b.screws.filter(x=>x==='out').length+' of 2 screws out',strip:b.stripTagged?'Tagged out':b.stripSwitch==='off'?'Switch off':'',floorcable:b.cableInWalk?'':'In cable cover',vent:b.vent==='clean'&&M.c.state.vent==='dusty'?'Vacuumed':''}[id]||''}
+function simScene(){const c=M.c,b=M.b,act=activeObjs(c,M.s);const held=M.alt?'look':M.held;
+ let s=`<svg viewBox="0 0 1600 1000" role="group" aria-label="Workbench seen from above. Holding: ${esc(kitName(held))}. Each object is a button." data-held="${esc(held)}">${sceneBg()}`;
+ const cupAt=(dx,dy,k)=>{const r=LAYER.cup;if(!r)return'';const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;return`<g transform="translate(${cx+dx} ${cy+dy}) scale(${k}) translate(${-cx} ${-cy})">${LIMG('cup')}</g>`};
+ const draw=id=>{if(id==='tower'){if(b.panelOpen)return LIMG('tower_open');const key=c.state.screws==='torx'?'screws_tx':'screws_ph',r=LAYER[key];
+   const clip=r?SCREWS.map((_,i)=>b.screws[i]==='out'?'':`<rect x="${r[0]-4}" y="${i?r[1]+r[3]/2:r[1]-4}" width="${r[2]+8}" height="${r[3]/2+4}"/>`).join(''):'';
+   return LIMG('tower_closed')+(clip?`<clipPath id="scl">${clip}</clipPath><g clip-path="url(#scl)">${LIMG(key)}</g>`:'')}
+  if(id==='drink'){if(!b.drinkPresent||M.carry==='drink')return'';return b.drinkSpot==='mat'?cupAt(28,405,1):LIMG('cup')}
+  return drawObj(id,c,b)};
+ const order=['mat',...DRAW_ORDER.filter(x=>x!=='mat')];
+ for(const id of order){if(!c.objects.includes(id))continue;const o=OBJ[id];let[x,y,w,h]=boxOf(id,b);if(id==='drink'&&b.drinkSpot==='mat'){x+=28;y+=405}const on=act.includes(id);
+  if(!on&&!M.alt){s+=`<g aria-hidden="true">${draw(id)}</g>`;continue}
+  const sel=M.sel===id,p=hitPath(id,b);
+  const hit=p?`<path d="${p}" stroke="transparent" stroke-width="44" fill="none" class="hit" pointer-events="stroke"/>`:`<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="transparent" stroke="${sel?'#F4BF62':'transparent'}" stroke-width="${sel?5:0}"/>`;
+  const st=simState(id);
+  s+=`<g class="obj${on?'':' dim'}" ${on?`tabindex="0" role="button" data-act="sel" data-a="${id}" data-target="${id}" aria-label="${esc(o.label)}${st?'. '+esc(st):''}"`:'aria-hidden="true"'}>${draw(id)}${hit}</g>`}
+ if(!M.alt&&!b.panelOpen&&act.includes('tower'))SCREWS.forEach((n,i)=>{if(b.screws[i]==='out')return;const[x,y,w,h]=screwBox(i);
+  s+=`<g class="obj screw" tabindex="0" role="button" data-act="sel" data-a="screw-${n}" data-target="screw-${n}" aria-label="${n==='top'?'Top':'Bottom'} side-panel screw"><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="34" fill="transparent" stroke="transparent" stroke-width="5"/></g>`});
+ if(M.carry==='drink'){s+=`<g class="zone" tabindex="0" role="button" data-act="drop" data-a="break" aria-label="Put the cup on the break-room shelf"><rect x="1230" y="770" width="350" height="200" rx="14" fill="rgba(13,99,87,.82)" stroke="#F4BF62" stroke-width="5" stroke-dasharray="14 10"/><text x="1405" y="860" text-anchor="middle" fill="#fff" font-size="34" font-weight="700">Break-room shelf</text><text x="1405" y="905" text-anchor="middle" fill="#fff" font-size="26">put the cup here</text></g>
+  <g class="zone" tabindex="0" role="button" data-act="drop" data-a="mat" aria-label="Set the cup down at the far end of the mat"><rect x="1050" y="490" width="290" height="150" rx="14" fill="rgba(20,44,60,.55)" stroke="#fff" stroke-width="4" stroke-dasharray="14 10"/><text x="1195" y="575" text-anchor="middle" fill="#fff" font-size="28" font-weight="700">Far end of the mat</text></g>`}
+ return s+'</svg>'}
+function tray(){const kit=kitFor(M.c,M.s);
+ return`<div class="tray" role="toolbar" aria-label="Tool tray. Choose what to hold, then choose an object."><span class="small"><b>In hand:</b> ${esc(M.carry?'the cup':kitName(M.held))}</span><div class="row">${kit.map(t=>`<button class="btn tool" data-act="hold" data-a="${t}" aria-pressed="${M.held===t}" title="${esc((KIT[t]||TOOLS[t])[1])}">${TOOLIMG[t]&&ASSET[TOOLIMG[t]]?`<img src="${ASSET[TOOLIMG[t]]}" alt="">`:`<span class="ti" aria-hidden="true">${{look:'👁',hand:'✋',vacuum:'🧹',tag:'🏷',cover:'▭',tape:'◎',cloth:'▧',retriever:'⟟'}[t]||'•'}</span>`}<span>${esc(kitName(t))}</span></button>`).join('')}</div></div>`}
+
+/* ---------- Job board (shop floor) ---------- */
+const CUST={'bench-2':{who:'Dana at the front office',pickup:'Dana picks up the office computer. “Thanks. We will see how it runs tomorrow.”',lead:'Training job. The lead tech watches and talks you through it.'},
+ 'bench-3':{who:'Mr. Ortiz, library media center',pickup:'Mr. Ortiz signs for the tower and wheels it back to the library.',lead:'Solo job. You work it on your own.'},
+ 'bench-4':{who:'Robotics club captain',pickup:'The robotics captain collects the tower before practice.',lead:'Solo job. You work it on your own.'}};
+function jobCard(id,Lr,busy){const c=CASES[id],cu=CUST[id],done=Lr.attempts.filter(a=>a.caseVariantId===id&&a.status==='complete').length,ip=Lr.attempts.find(a=>a.caseVariantId===id&&a.status==='in-progress');
+ const pr=Lr.attempts.some(a=>a.phase==='practice'&&a.status==='complete');const locked=c.phase==='check'&&!pr;const closed=c.phase==='check'&&done;
+ const btn=ip?`<button class="btn p" data-act="open-mission">Back to the bench</button>`:locked?`<span class="pill">Opens after the training job</span>`:closed?`<span class="pill ok">Closed</span>`:busy?`<span class="pill">Finish your open job first</span>`:`<button class="btn ${c.phase==='practice'&&!pr||c.phase==='check'?'p':''}" data-act="take-job" data-a="${id}">${c.phase==='practice'&&done?'Run it again':'Take the job'}</button>`;
+ return`<li class="job${locked?' locked':''}"><p class="small muted">${esc(c.wo)} · ${esc(cu.lead)}</p><h3>${esc(c.title.replace(/^Bench \d · /,''))}</h3><p class="quote">“${esc(c.request)}”</p><p class="small">${esc(cu.who)} (fictional)</p><div class="row">${btn}${done&&c.phase==='practice'?'<span class="pill ok">Done</span>':''}</div></li>`}
+function board(){const Lr=L(),{r}=resolve(Lr);const busy=Lr.attempts.some(a=>a.status==='in-progress');const log_=Lr.attempts.filter(a=>a.status==='complete').slice(-6).reverse();
+ return`${S.sample?`<div class="banner">Prototype with two fictional sample learners: TECH-014 starts on preset A, TECH-022 on preset D with picture-supported reading and teacher-entered responses. Use Switch learner to change, or the teacher console to edit settings.</div>`:''}
+ ${cacheOk?'':`<div class="banner">Progress is in this session only. Export a save before closing.</div>`}
+ <section class="card next"><h1>Shop floor</h1><p>Work orders are waiting at the service desk. Take a job, set up your bench, and get the computer ready for the install.</p>${r.audio==='on'?`<button class="btn q" data-act="speak" data-a="Work orders are waiting at the service desk. Take a job, set up your bench, and get the computer ready for the install.">Read aloud</button>`:''}
+ <h2 style="margin-top:1rem">Job board</h2><ul class="jobs">${['bench-2',...CHECK_CASES].map(id=>jobCard(id,Lr,busy)).join('')}</ul></section>
+ <div class="grid2" style="margin-top:1rem"><section class="card aux"><h2>Shop log</h2>${log_.length?`<ul class="check">${log_.map(a=>`<li class="y">${esc(CASES[a.caseVariantId].wo)} · ${esc(CUST[a.caseVariantId]?.pickup||'Job closed.')}</li>`).join('')}</ul>`:'<p class="muted">No jobs closed yet.</p>'}</section>
+ <section class="card aux"><h2>Your bench kit</h2>${Lr.rewards.length?Lr.rewards.map(k=>`<div class="reward"><b>${esc(REWARDS[k][0])}</b><span class="small muted">${esc(REWARDS[k][1])}</span></div>`).join(''):'<p class="muted">Gear you earn shows up here. You keep everything you earn.</p>'}</section></div>
+ <details class="card" style="margin-top:1rem"><summary><b>Course map</b> · where later jobs will come from</summary><div class="years">${[1,2].map(y=>`<section aria-labelledby="y${y}"><h2 id="y${y}">Year ${y===1?'One · TDM 1':'Two · TDM 2'}</h2><ol style="list-style:none;padding:0;margin:0">${UNITS.filter(u=>u.year===y).map(u=>`<li class="unit${u.id==='Y1U01'?' live':''}"><span class="n">Y${u.year} · U${u.num}</span><span class="t">${esc(u.title)}</span>${u.id==='Y1U01'?'<span class="pill ok">Open</span>':S.unlocks[u.id]?'<span class="pill">Unlocked</span>':'<span class="pill">Coming</span>'}<span class="d">${esc(u.blurb)}</span></li>`).join('')}</ol></section>`).join('')}</div><p class="small muted">Unit order follows the 2026 draft scope and sequence. Only Y1 U1 has playable jobs in this prototype.</p></details>`}
+
+/* ---------- Bench view ---------- */
+function mission(){const pv=M&&M.preview?`<div class="banner">Teacher preview of ${esc(V.tl)} — nothing is recorded. <button class="btn" data-act="end-preview">End preview</button></div>`:'';
+ return pv+(M.sub==='done'?debrief():bench())}
+function bench(){const c=M.c,s=M.s,b=M.b,objs=activeObjs(c,s);const pr=c.phase==='practice',cu=CUST[c.id];
+ const hintsOn=s.prompts!=='none';const goal=M.alt?'Find the thing that is not safe. Tell a technician.':'Make the bench safe, then take the side panel off so the part can go in.';
+ const brief=!M.briefed?`<section class="card brief" aria-labelledby="bh"><p class="small muted">${esc(c.wo)} · ${esc(cu.who)} (fictional) · ${esc(cu.lead)}</p><h1 id="bh">“${esc(c.request)}”</h1><p><b>Your job:</b> ${esc(goal)}</p><div class="row"><button class="btn p big" data-act="start-work">Start work</button>${s.audio==='on'?`<button class="btn q" data-act="speak" data-a="${esc(c.request+' '+goal)}">Read aloud</button>`:''}<button class="btn q" data-act="manual">Tech manual</button></div></section>`:'';
+ const ticket=`<aside class="ticket card" aria-labelledby="tk"><p class="small muted">${esc(c.wo)} · ${esc(c.basket)} · ${pr?'Training job':'Solo job'}</p><h2 id="tk">${esc(c.title.replace(/^Bench \d · /,''))}</h2><p>“${esc(c.request)}”</p><p><b>Job:</b> ${esc(goal)}</p>
+  ${(s.prompts==='step'||s.prompts==='worked')&&!M.alt?`<h3>Steps</h3><ul class="check">${steps().map(([t,d])=>`<li class="${d?'y':''}">${esc(t)}${d?' <span class="sr">(done)</span>':''}</li>`).join('')}</ul>`:''}
+  ${hintsOn&&(s.prompts!=='strategy'||M.hintLevel>1)||M.alt?`<p class="next" style="padding:.5rem .7rem;border-radius:6px"><b>Next:</b> ${esc(nextStep())}</p>`:''}
+  <div class="row">${s.prompts==='strategy'?`<button class="btn q" data-act="hint">${M.hintLevel?'Another hint':'Hint'}</button>`:''}${s.prompts==='worked'||s.prompts==='step'?`<button class="btn q" data-act="showme">Show me</button>`:''}<button class="btn q" data-act="manual">Tech manual</button>${s.audio==='on'?`<button class="btn q" data-act="speak" data-a="${esc(c.request+' '+goal)}">Read aloud</button>`:''}<button class="btn q" data-act="pause">Pause</button></div>
+  ${M.hint?`<p class="fb">${esc(M.hint)}</p>`:''}</aside>`;
+ const fb=M.fb?`<p class="fb ${M.fb.stop?'stop':M.fb.good===true?'good':M.fb.good===false?'try':''}" role="status">${esc(M.fb.t)}</p>`:'';
+ const list=`<ul class="objlist" aria-label="Objects on the bench">${objs.map(id=>`<li><button class="btn" data-act="sel" data-a="${id}" aria-pressed="${M.sel===id}">${thumb(id)}<span>${esc(OBJ[id].label)}<span class="st">${esc(simState(id))}</span></span></button></li>`).join('')}${!M.alt&&!b.panelOpen&&objs.includes('tower')?SCREWS.map((n,i)=>b.screws[i]==='out'?'':`<li><button class="btn" data-act="sel" data-a="screw-${n}"><span>${n==='top'?'Top':'Bottom'} panel screw<span class="st">In the tower</span></span></button></li>`).join(''):''}${M.carry?`<li><button class="btn p" data-act="drop" data-a="break">Put the cup on the break-room shelf</button></li><li><button class="btn" data-act="drop" data-a="mat">Set the cup at the far end of the mat</button></li>`:''}</ul>`;
+ return brief+`<div class="bench ${s.reading==='picture'?'big':''}">${ticket}<section class="scene" aria-label="Workbench">${M.alt?'':tray()}${fb}${simScene()}${list}</section><aside class="inspect card" aria-labelledby="ip">${M.alt?altPanel():M.sub==='verify'?verifyPanel():M.sub==='document'?docPanel():inspectPanel()}</aside></div>`}
+function inspectPanel(){const id=M.sel,b=M.b;
+ if(!id)return`<h2 id="ip" tabindex="-1">Bench</h2><p>Pick up a tool from the tray, then click an object to use it. Hold <b>Look</b> to inspect something without touching it.</p><p class="small muted">You can also drag a tool onto an object, or use the object list under the picture.</p>${b.panelOpen&&M.sub==='bench'?`<p><button class="btn p" data-act="to-verify">Next: safety walkaround</button></p>`:''}`;
+ const vs=verbs(M.held,id);
+ let h=`<h2 id="ip" tabindex="-1">${esc(OBJ[id].label)}</h2>${closeup(id)}<p>${esc(describe(id))}</p>`;
+ if(id==='tower'&&!b.panelOpen)h+=`<p class="small">Side-panel screws: ${b.screws.map((x,i)=>`${SCREWS[i]} ${x==='out'?'out':'in'}`).join(', ')}.${b.marred?' One head is scratched.':''}</p>`;
+ if(vs.length>1||vs.length===1&&M.held!=='look')h+=`<h3>With the ${esc(kitName(M.held).toLowerCase())}</h3><div class="opts">${vs.map(([v,t])=>`<button class="btn" data-act="verb" data-a="${v}">${esc(t)}</button>`).join('')}</div>`;
+ else if(M.held==='look')h+=`<p class="small muted">Choose a tool from the tray to work on this.</p>`;
+ if(b.panelOpen&&M.sub==='bench')h+=`<p><button class="btn p" data-act="to-verify">Next: safety walkaround</button></p>`;
+ return h}
+function debrief(){const a=M.a,Lr=M.preview?null:L();const pr=a.phase==='practice';const nx=!pr&&!M.preview?freshCase(L()):null;const cu=CUST[a.caseVariantId];
+ const hz=hazardsFor(M.c,M.s);const lt=pr&&!M.alt?`<h2>Lead tech’s notes</h2><ul class="check">${hz.map(h=>`<li class="${M.b.fixed[h]?'y':''}">${esc(OBJ[h].label)}: ${esc(FIX[h].find(f=>f[2]===1)[1])}</li>`).join('')}<li class="y">Wrist strap on and clipped before the case came open</li><li class="y">${esc(TOOLS[M.c.tool][0])} for these screws</li></ul>`:'';
+ return`<section class="card"><p class="small muted">${esc(M.c.wo)} · closed</p><h1>${pr?'Training job done':'Job closed'}</h1><p class="quote">${esc(cu.pickup)}</p><p>${pr?'You set up the bench with the lead tech watching. The solo jobs on the board are open now.':'Your work order is saved for your teacher to review.'}</p>${lt}
+ ${Lr?Lr.rewards.map(k=>`<div class="reward"><b>${esc(REWARDS[k][0])}</b><span class="small muted">${esc(REWARDS[k][1])}</span></div>`).join(''):''}
+ <div class="row">${M.preview?`<button class="btn p big" data-act="end-preview">End preview</button>`:`<button class="btn p big" data-act="go" data-a="board">Back to the shop floor</button><button class="btn big" data-act="export-progress">Export progress</button>`}</div>
+ ${M.preview?`<h2>Evidence this attempt would record</h2>${evTable([a])}`:''}</section>`}
+function manualHtml(tab){const pv=M&&!M.preview;const s=M?M.s:resolve(L()).r;
+ const G=[['Hazard','Something that could hurt a person or damage equipment.'],['ESD (electrostatic discharge)','A small static shock that can damage computer parts, even when you cannot feel it.'],['ESD mat and wrist strap','The strap goes on your wrist and clips to the mat, so static drains away safely.'],['Phillips, Torx, flat','Screw heads: a cross, a six-point star, or a single slot. The tip must match the head.'],['Tag out','Hang a “Do not use” tag on damaged equipment so nobody uses it until it is replaced.'],['Airflow','Air moves in through the front intake and out the back. Dust blocks it and traps heat.']];
+ const P=['Look over the whole bench before you touch anything.','Deal with anything that could hurt a person or the computer: liquids, cables in walkways, damaged cords, dust.','Unplug the tower from power.','Put on the wrist strap and clip it to the mat.','Match the driver to the screw heads and remove the side-panel screws.','Slide the side panel off, then walk around the bench to check it.'];
+ return`<h2>Tech manual</h2><div class="tabs" role="tablist"><button class="btn" role="tab" aria-selected="${tab!=='proc'}" data-act="manual" data-a="terms">Terms</button>${s.prompts!=='none'?`<button class="btn" role="tab" aria-selected="${tab==='proc'}" data-act="manual" data-a="proc">Bench setup procedure</button>`:''}</div>
+ ${tab==='proc'?`<p class="small muted">${pv&&M.c.phase==='check'?'Opening the procedure during a solo job is noted on your work order as help used.':'The shop’s standard routine.'}</p><ol>${P.map(p=>`<li><p>${esc(p)}</p></li>`).join('')}</ol>`:`<dl>${G.map(([t,d])=>`<dt><b>${esc(t)}</b></dt><dd>${esc(d)}</dd>`).join('')}</dl>`}
+ <button class="btn p" data-act="close">Back to work</button>`}
 function resolveActive(){return M?M.s:resolve(M&&M.preview?S.learners[V.tl]:L()).r}
 
-function bench(){const c=M.c,s=M.s,b=M.b,objs=activeObjs(c,s);const pr=c.phase==='practice';
- const goal=M.alt?'Find the thing that is not safe. Tell a technician.':'Make the bench safe. Then open the side panel and check your work.';
- const hintsOn=s.prompts!=='none';
- const ticket=`<aside class="ticket card" aria-labelledby="tk"><p class="small muted">${esc(c.wo)} · ${esc(c.basket)} · ${pr?'Practice (We Do)':'Bench check (You Do)'}</p><h2 id="tk">${esc(c.title)}</h2><p>“${esc(c.request)}”</p><p><b>Goal:</b> ${esc(goal)}</p>
-  ${(s.prompts==='step'||s.prompts==='worked')&&!M.alt?`<h3>Steps</h3><ul class="check">${steps().map(([t,d])=>`<li class="${d?'y':''}">${esc(t)}${d?' <span class="sr">(done)</span>':''}</li>`).join('')}</ul>`:''}
-  <p class="next" style="padding:.5rem .7rem;border-radius:6px"><b>What to do next:</b> ${esc(hintsOn&&(s.prompts!=='strategy'||M.hintLevel>1)?nextStep():(M.alt?nextStep():'Inspect the bench and decide what needs attention.'))}</p>
-  <div class="row">${s.prompts==='strategy'?`<button class="btn q" data-act="hint">${M.hintLevel?'Another hint':'Hint'}</button>`:''}${s.prompts==='worked'||s.prompts==='step'?`<button class="btn q" data-act="showme">Show me the next step</button>`:''}${s.audio==='on'?`<button class="btn q" data-act="speak" data-a="${esc(goal+' '+nextStep())}">Read aloud</button>`:''}<button class="btn q" data-act="pause">Pause</button></div>
-  ${M.hint?`<p class="fb">${esc(M.hint)}</p>`:''}${M.fb?`<p class="fb ${M.fb.good===true?'good':M.fb.good===false?'try':''}" role="status">${esc(M.fb.t)}</p>`:''}</aside>`;
- const list=`<ul class="objlist" aria-label="Objects on the bench">${objs.map(id=>`<li><button class="btn" data-act="sel" data-a="${id}" aria-pressed="${M.sel===id}">${thumb(id)}<span>${esc(OBJ[id].label)}<span class="st">${esc(objState(id))}</span></span></button></li>`).join('')}</ul>`;
- return`<div class="bench ${s.reading==='picture'?'big':''}">${ticket}<section class="scene" aria-label="Workbench">${scene()}${list}</section><aside class="inspect card" aria-labelledby="ip">${M.alt?altPanel():M.sub==='verify'?verifyPanel():M.sub==='document'?docPanel():inspectPanel()}</aside></div>`}
-
-function inspectPanel(){const id=M.sel,c=M.c,b=M.b,s=M.s;const tl=toolList(c,s.tools);
- const tools=`<h3>Toolbox</h3><div class="opts" role="radiogroup" aria-label="Tools">${tl.map(t=>`<label class="tool"><input type="radio" name="tool" value="${t}" data-ch="tool" ${M.tool===t?'checked':''}>${TOOLIMG[t]?`<img src="${ASSET[TOOLIMG[t]]}" alt="">`:'<span class="noimg"></span>'}<span><b>${esc(TOOLS[t][0])}</b><br><span class="small muted">${esc(TOOLS[t][1])}</span></span></label>`).join('')}</div>`;
- if(!id)return`<h2 id="ip" tabindex="-1">Inspect</h2><p>Choose an object in the picture or in the list to inspect it.</p>${tools}`;
- const cl=b.classified[id],o=OBJ[id],hz=hazardsFor(c,s).includes(id);let h=`<h2 id="ip" tabindex="-1">${esc(o.label)}</h2>${closeup(id)}<p>${esc(describe(id))}</p>`;
- const lk=locked(id);
- if(!(id==='strap'&&b.strapOn)&&!(b.fixed[id]))h+=`<div class="row"><button class="btn" data-act="classify" data-a="safe" ${lk?'disabled':''} aria-pressed="${cl==='safe'}">Mark as safe</button><button class="btn" data-act="classify" data-a="hazard" ${lk?'disabled':''} aria-pressed="${cl==='hazard'}">Report a hazard</button></div>`;
- if(cl==='hazard'&&FIX[id]&&!b.fixed[id]){const n=s.reasoning==='single'?3:4;h+=`<h3>Choose a fix</h3><div class="opts" role="radiogroup" aria-label="Fixes">${FIX[id].slice(0,n).map(f=>`<label><input type="radio" name="fix" value="${f[0]}" data-ch="fixsel" ${M.fixSel===f[0]?'checked':''}><span>${esc(f[1])}</span></label>`).join('')}</div><button class="btn p" data-act="fix" ${M.fixSel?'':'disabled'}>Do this</button>`}
- if(id==='strap'&&!b.strapOn)h+=`<p><button class="btn p" data-act="strap">Put on the strap and clip it to the mat</button></p>`;
- if(id==='tower'&&!b.panelOpen)h+=`<p><button class="btn p" data-act="open" ${M.tool?'':'disabled'}>Open the side panel${M.tool?' with the '+esc(TOOLS[M.tool][0]):''}</button></p>${M.tool?'':'<p class="small muted">Choose a tool in the toolbox first.</p>'}`;
- if(b.panelOpen&&M.sub==='bench')h+=`<p><button class="btn p" data-act="to-verify">Next: check the bench</button></p>`;
- return h+tools}
 
 function altPanel(){const c=M.c,a=M.alt,s=M.s;const pair=c.altPair;
  let h=`<h2 id="ip" tabindex="-1">${a.pick?'Tell the technician':'Which one is not safe?'}</h2>`;
@@ -384,28 +515,22 @@ function altPanel(){const c=M.c,a=M.alt,s=M.s;const pair=c.altPair;
  return h}
 
 function verifyItems(){const c=M.c,b=M.b,hz=hazardsFor(c,M.s);const it=[['power','The tower is not connected to power',b.cord!=='plugged'],['strap','My wrist strap is on and clipped to the mat',b.strapOn]];
- if(hz.includes('drink'))it.push(['liquid','No drinks are on the bench',!b.drinkPresent]);if(hz.includes('floorcable'))it.push(['walk','The walkway is clear of cables',!b.cableInWalk]);if(hz.includes('vent'))it.push(['vent','The dusty vent has a cleaning plan',b.ventPlan]);if(hz.includes('strip'))it.push(['strip','The damaged power strip is tagged out of service',b.stripTagged]);
+ if(hz.includes('drink'))it.push(['liquid','No drinks are on the bench',!b.drinkPresent]);if(hz.includes('floorcable'))it.push(['walk','The walkway is clear of cables',!b.cableInWalk]);if(hz.includes('vent'))it.push(['vent','The front intake is clear of dust',b.vent==='clean']);if(hz.includes('strip'))it.push(['strip','The damaged power strip is tagged out of service',b.stripTagged]);
  it.push(['meter','The multimeter is switched on and measuring voltage',false]);return it}
-function verifyPanel(){return`<h2 id="ip" tabindex="-1">Verify the bench</h2><p>Check each statement that is true now. Leave the others empty.</p><div class="opts">${verifyItems().map(([k,t])=>`<label><input type="checkbox" data-ch="verify" value="${k}" ${M.verify[k]?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div><button class="btn p" data-act="verify">Submit check</button>`}
+function verifyPanel(){return`<h2 id="ip" tabindex="-1">Safety walkaround</h2><p>Check each statement that is true now. Leave the others empty.</p><div class="opts">${verifyItems().map(([k,t])=>`<label><input type="checkbox" data-ch="verify" value="${k}" ${M.verify[k]?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div><button class="btn p" data-act="verify">Submit check</button>`}
 
 function docPanel(){const s=M.s,c=M.c,hz=hazardsFor(c,s),d=M.doc;const objs=activeObjs(c,s);
  const sel=(k,opts,ph)=>`<select data-doc="${k}" aria-label="${esc(ph)}"><option value="">${esc(ph)}</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${d[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
  const fixes=[...new Set(hz.flatMap(h=>FIX[h].slice(0,3).map(f=>f[1])))].map(t=>[t,t]);
- let h=`<h2 id="ip" tabindex="-1">Service note</h2><p class="small muted">${esc(c.wo)} · Record the hazards, what you did, the result and the next step.</p>`;
+ let h=`<h2 id="ip" tabindex="-1">Close out the work order</h2><p class="small muted">${esc(c.wo)} · Record the hazards, what you did, the result and the next step.</p>`;
  if(s.response==='select'||s.response==='frames'){hz.forEach((x,i)=>{h+=`<p>I found ${sel('h'+i,objs.map(o=>[o,OBJ[o].label]),'choose an object')} was not safe. I ${sel('a'+i,fixes,'choose an action')}.</p>`});
   h+=`<p>Now the bench ${sel('result',[['ready','is ready for work inside the tower'],['not','is not ready yet']],'choose')}.</p><p>Next time I will ${sel('prev',[['check','check the bench for hazards before I start'],['skip','skip the check if I am in a hurry'],['fast','work faster']],'choose')}.</p>`}
  else if(s.response==='structured'){h+=`<fieldset style="border:0;padding:0"><legend class="f">Hazards found</legend><div class="opts">${objs.map(o=>`<label><input type="checkbox" data-ch="dochz" value="${o}" ${(d.hz||[]).includes(o)?'checked':''}><span>${esc(OBJ[o].label)}</span></label>`).join('')}</div></fieldset>`;
   h+=`<label class="f" for="da">Action taken</label><input type="text" id="da" data-doc="action" value="${esc(d.action||'')}"><label class="f" for="dr">Result</label>${sel('result',[['ready','Bench ready; side panel removed'],['not','Bench not ready']],'choose')}<label class="f" for="dp">Prevention or next step</label><input type="text" id="dp" data-doc="prevention" value="${esc(d.prevention||'')}">`}
  else if(s.response==='typed'){for(const[k,t]of[['symptom','Hazards or conditions found'],['evidence','Evidence: what you observed'],['action','Actions taken, in order'],['result','Result and how you verified it'],['prevention','Prevention or next step'],['why','Why your tool and order of steps were correct']])h+=`<label class="f" for="d-${k}">${t}</label><textarea id="d-${k}" data-doc="${k}">${esc(d[k]||'')}</textarea>`}
  else h+=`<label class="f" for="d-te">Teacher-entered response (AAC, gesture, or spoken to an adult)</label><textarea id="d-te" data-doc="teacherEntry">${esc(d.teacherEntry||'')}</textarea><label class="f" for="d-tm">How the response was given</label>${sel('method',[['aac','AAC device'],['point','Pointing or gesture'],['spoken','Spoken to an adult'],['other','Other']],'choose')}`;
- return h+`<p><button class="btn p big" data-act="document">Submit service note</button></p>`}
+ return h+`<p><button class="btn p big" data-act="document">Close the work order</button></p>`}
 
-function debrief(){const a=M.a,Lr=M.preview?null:L();const pr=a.phase==='practice';const nx=!pr?freshCase(L()):null;
- return`<section class="card"><h1>${pr?'Practice complete':'Work recorded'}</h1><p>${pr?'You practiced the bench routine with feedback. Next is a fresh bench with a different setup.':'Your bench check is saved in this session. Your teacher reviews it.'}</p>
- ${Lr?Lr.rewards.map(k=>`<div class="reward"><b>${esc(REWARDS[k][0])}</b><span class="small muted">${esc(REWARDS[k][1])}</span></div>`).join(''):''}
- <p><b>What to do next:</b> ${M.preview?'End the preview to return to the teacher console.':'Export your progress, then '+(pr||nx?'start the next bench.':'return to the mission board.')}</p>
- <div class="row">${M.preview?`<button class="btn p big" data-act="end-preview">End preview</button>`:`<button class="btn p big" data-act="export-progress">Export progress</button>${pr||nx?`<button class="btn big" data-act="start-check">Start fresh bench check</button>`:''}<button class="btn big" data-act="go" data-a="board">Mission board</button>`}</div>
- ${M.preview?`<h2>Evidence this attempt would record</h2>${evTable([a])}`:''}</section>`}
 
 function evTable(atts){return`<div class="scroll"><table><thead><tr><th>Attempt</th><th>Standard</th><th>Criterion</th><th>First</th><th>Final</th><th>Evidence state</th></tr></thead><tbody>${atts.flatMap(a=>a.evidence.map(e=>`<tr><td>${esc(CASES[a.caseVariantId]?.title||a.caseVariantId)}<br><span class="small muted">${esc(a.phase)}</span></td><td>${esc(e.standardId)}</td><td>${esc(e.text)}${e.safety?' <span class="pill bad">safety-critical</span>':''}</td><td>${fmt(e.first)}</td><td>${fmt(e.final)}</td><td>${esc(e.state)}</td></tr>`)).join('')||'<tr><td colspan="6" class="muted">No completed attempts yet.</td></tr>'}</tbody></table></div>`}
 const fmt=v=>v==='pending'?'<span class="warn">Pending</span>':v?'<span class="ok">Met</span>':'<span class="bad">Not met</span>';
@@ -496,22 +621,17 @@ function closeModal(){$('#modal').innerHTML='';lastFocus&&lastFocus.focus&&docum
 const ACT={
  go:a=>{if(a==='teacher'){V.tl=V.tl in S.learners?V.tl:S.active}V.view=a;if(a!=='mission'&&M&&M.preview)M=null;render()},
  tab:a=>{V.tab=a;V.msg=null;render()},
- 'open-mission':()=>{const Lr=L();const ip=Lr.attempts.find(a=>a.status==='in-progress');M=null;if(ip){resumeAttempt(ip);V.stage='bench'}else{const pr=Lr.attempts.some(a=>a.phase==='practice'&&a.status==='complete');const fc=freshCase(Lr);if(pr&&fc){startAttempt(fc);V.stage='bench'}else V.stage='receive'}V.view='mission';render()},
- stage:a=>{V.stage=a;render();window.scrollTo(0,0)},
- 'start-practice':()=>{startAttempt('bench-2');V.stage='bench';render();window.scrollTo(0,0)},
- 'start-check':()=>{const fc=freshCase(L());if(!fc){V.view='board';render();return}startAttempt(fc);V.stage='bench';render();window.scrollTo(0,0)},
- sel:a=>{M.sel=a;M.fixSel=null;M.hint=null;if(M.alt){ACT['alt-pick'](a);return}log('inspect',a,null);render();const h=$('#ip');h&&h.focus()},
- classify:v=>{const id=M.sel;if(locked(id))return;M.b.classified[id]=v;log('classify',id,v);const hz=hazardsFor(M.c,M.s).includes(id);
-  if(v==='hazard')feedback(hz,hz?'Good catch. Now choose a fix.':(SAFE_WHY[id]||'Look again.'),'Recorded. Choose a fix if one is needed.');else feedback(!hz,hz?HAZ_WHY[id]:'Correct. This one is safe.','Recorded.');render()},
- fix:()=>{const id=M.sel,f=FIX[id].find(x=>x[0]===M.fixSel);if(!f)return;const ok=!!f[2]&&f[2]===1;log('fix',id,{choice:f[0],ok});
-  if(ok){M.b.fixed[id]=true;if(id==='drink')M.b.drinkPresent=false;if(id==='cord')M.b.cord='unplugged';if(id==='floorcable')M.b.cableInWalk=false;if(id==='vent')M.b.ventPlan=true;if(id==='strip')M.b.stripTagged=true;feedback(true,'That fixed it.','Recorded.')}
-  else{feedback(false,f[2],'Recorded. The bench did not change.');if(M.c.phase==='check'&&M.s.retry==='first'){M.b.fixed[id]=true}}
-  M.fixSel=null;persist();render()},
- strap:()=>{M.b.strapOn=true;log('strap','strap',true);feedback(true,'The strap is on and clipped to the mat. Static can drain safely.','Recorded.');render()},
- open:()=>{const b=M.b,c=M.c;if(!M.tool)return;const plugged=b.cord==='plugged';const v={tool:M.tool,plugged,strap:b.strapOn,safe:!plugged&&b.strapOn,toolOk:M.tool===c.tool};log('open','tower',v);
-  if(!v.safe)feedback(false,plugged?'Stop. The tower is still plugged in. Unplug it before you open the case.':'Stop. Put on the wrist strap and clip it to the mat before you open the case.','The panel was not opened. Check the bench before opening the case.');
-  else if(!v.toolOk)feedback(false,'That tool does not fit these screws. Look closely at the screw heads on the side panel.','The panel did not come off with that tool.');
-  else{b.panelOpen=true;feedback(true,'The side panel is off. Next: check the bench.','The side panel is off. Next: check the bench.')}persist();render()},
+ 'open-mission':()=>{const Lr=L();const ip=Lr.attempts.find(a=>a.status==='in-progress');M=null;if(ip){resumeAttempt(ip);V.view='mission'}else V.view='board';render();window.scrollTo(0,0)},
+ 'take-job':id=>{const Lr=L();if(Lr.attempts.some(a=>a.status==='in-progress')){ACT['open-mission']();return}const c=CASES[id];if(!c)return;const pr=Lr.attempts.some(a=>a.phase==='practice'&&a.status==='complete');
+  if(c.phase==='check'&&(!pr||Lr.attempts.some(a=>a.caseVariantId===id&&a.status==='complete')))return;startAttempt(id);V.view='mission';render();window.scrollTo(0,0);$('#bh')?.focus()},
+ 'start-work':()=>{M.briefed=true;persist();render();$('#tk')?.focus()},
+ 'start-practice':()=>ACT['take-job']('bench-2'),
+ 'start-check':()=>{const fc=freshCase(L());if(!fc){V.view='board';render();return}ACT['take-job'](fc)},
+ hold:t=>{if(!M||M.alt)return;if(M.carry){M.fb={good:null,t:'Your hands are full. Put the cup down first.'};render();return}M.held=t;log('tool','tray',t);M.fb=null;render()},
+ sel:a=>{M.hint=null;if(!M.briefed)M.briefed=true;if(M.alt){M.sel=a;ACT['alt-pick'](a);return}useOn(a);render();if(M.held==='look'||verbs(M.held,M.sel||'').length>1){const h=$('#ip');h&&h.focus()}},
+ verb:v=>{if(!M.sel)return;doVerb(M.held,M.sel,v);render()},
+ drop:w=>{if(M.carry!=='drink')return;dropCup(w);render()},
+ manual:t=>{if(t==='proc'&&M&&M.a){prompt('worked-example',true,'Opened the bench setup procedure in the tech manual');persist()}if($('#modal').innerHTML){$('#modal .modal>div').innerHTML=manualHtml(t).replace('<h2>','<h2 id="mh" tabindex="-1">');$('#mh')?.focus()}else modal(manualHtml(t))},
  'to-verify':()=>{M.sub='verify';M.fb=null;persist();render();$('#ip')?.focus()},
  verify:()=>{const it=verifyItems();const ok=it.every(([k,,t])=>!!M.verify[k]===t);log('verify','bench',{ok,checked:Object.keys(M.verify).filter(k=>M.verify[k])});
   if(M.c.phase==='practice'){if(!ok){feedback(false,'Look again. Check only the statements that are true right now.');render();return}finishAttempt();say('Practice complete.');render();return}
@@ -541,7 +661,7 @@ const ACT={
  close:()=>closeModal(),dl:()=>doDownload(),
  copy:async()=>{try{await navigator.clipboard.writeText(V.exp.text);$('#expmsg').textContent='Copied. Paste it into a text file and save it with the name shown.';if(V.exp.after)V.exp.after()}catch(e){$('#expmsg').textContent='Copy was blocked. Select the text below and copy it.'}},
  'add-learner':()=>{const v=$('#na').value.trim().toUpperCase();if(!ALIAS.test(v)){V.msg='Use 2–24 letters, numbers or dashes.';render();return}if(S.learners[v]){V.msg=v+' already exists.';render();return}S.learners[v]=newLearner(v,'Group 1');V.tl=v;audit('Added learner '+v);touch();V.msg='Added '+v+'.';render()},
- preview:c=>{const Lr=S.learners[V.tl];const keep=S.active;S.active=V.tl;startAttempt(c,true);S.active=keep;V.view='mission';V.stage='bench';render()},
+ preview:c=>{const Lr=S.learners[V.tl];const keep=S.active;S.active=V.tl;startAttempt(c,true);S.active=keep;V.view='mission';render()},
  'end-preview':()=>{M=null;V.view='teacher';render()},
  'verify-mastery':std=>{V.mstd=std;modal(`<h2>Record decision for ${esc(std)}</h2><p>${esc(STD[std])}</p><label class="f" for="mr">Reason and evidence reviewed</label><textarea id="mr"></textarea><div class="row"><button class="btn p" data-act="mastery-save">Record teacher-verified mastery</button><button class="btn q" data-act="close">Cancel</button></div>`)},
  'mastery-save':()=>{const r=$('#mr').value.trim();if(!r){$('#mr').focus();return}const Lr=S.learners[V.tl];Lr.mastery[V.mstd]={at:now(),reason:r};audit(`Teacher-verified mastery ${V.mstd} for ${Lr.alias}`);touch();closeModal();render()},
@@ -553,8 +673,6 @@ const ACT={
  'import-teacher':async()=>{const fs=[...($('#tfiles').files||[])];if(!fs.length){V.msg='Choose files first.';render();return}V.msg=await readFiles(fs,false);render()}
 };
 const CH={
- tool:v=>{M.tool=v;log('tool','toolbox',v);render()},
- fixsel:v=>{M.fixSel=v;render()},
  verify:(v,el)=>{M.verify[v]=el.checked;persist()},
  dochz:(v,el)=>{const s=new Set(M.doc.hz||[]);el.checked?s.add(v):s.delete(v);M.doc.hz=[...s];persist()},
  tl:v=>{V.tl=v;render()},
@@ -566,6 +684,11 @@ const CH={
  rub:(v,el)=>{const a=S.learners[V.tl].attempts.find(x=>x.attemptId===el.dataset.att);a.teacher.rubric[el.dataset.k]=v;touch();render()},
  dec:(v,el)=>{const a=S.learners[V.tl].attempts.find(x=>x.attemptId===el.dataset.att);a.teacher.decision=v;if(v.startsWith('override')&&!a.teacher.reason)V.msg='Add a reason for this override, then choose Save reason.';audit(`Decision ${v} on ${a.attemptId}`);touch();render()}
 };
+let DRAG=null;
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tray [data-act="hold"]');if(!t||!M)return;DRAG={tool:t.dataset.a,x:e.clientX,y:e.clientY,moved:false,ghost:null}});
+document.addEventListener('pointermove',e=>{if(!DRAG)return;if(!DRAG.moved&&Math.hypot(e.clientX-DRAG.x,e.clientY-DRAG.y)<8)return;DRAG.moved=true;if(!DRAG.ghost){DRAG.ghost=document.createElement('div');DRAG.ghost.className='dragghost';DRAG.ghost.textContent=kitName(DRAG.tool);document.body.appendChild(DRAG.ghost)}DRAG.ghost.style.left=e.clientX+'px';DRAG.ghost.style.top=e.clientY+'px'});
+document.addEventListener('pointerup',e=>{const d=DRAG;DRAG=null;if(!d)return;d.ghost&&d.ghost.remove();if(!d.moved)return;const el=document.elementFromPoint(e.clientX,e.clientY);const tg=el&&el.closest('[data-target]');ACT.hold(d.tool);if(tg&&M.held===d.tool)ACT.sel(tg.dataset.target);window.__dragged=Date.now()});
+document.addEventListener('click',e=>{if(window.__dragged&&Date.now()-window.__dragged<300&&e.target.closest('.tray')){e.stopImmediatePropagation();e.preventDefault()}},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const f=ACT[t.dataset.act];if(f){e.preventDefault();f(t.dataset.a,t)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.ch&&CH[t.dataset.ch])CH[t.dataset.ch](t.value,t);else if(t.dataset.doc&&M){M.doc[t.dataset.doc]=t.value;persist()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.doc&&M&&t.tagName!=='SELECT'){M.doc[t.dataset.doc]=t.value;if(!M.preview&&M.a.state)M.a.state.doc=M.doc;S.dirty=true}});
@@ -575,7 +698,7 @@ window.addEventListener('beforeunload',e=>{if(S.dirty&&!cacheOk){e.preventDefaul
 
 function applyAccess(){const stud=V.view!=='teacher';const r=stud?(M?M.s:resolve(L()).r):APP;document.documentElement.style.fontSize=(stud?r.font:'100')+'%';const B=document.body.classList;B.toggle('hc',stud&&r.contrast==='high');B.toggle('spacious',stud&&r.spacious==='on');B.toggle('focus',stud&&r.focus==='on');document.title=V.view==='teacher'?'Teacher console · TDM Repair Quest':'TDM Repair Quest'}
 function render(){const ae=document.activeElement,act=ae&&ae.dataset?ae.dataset.act:null,arg=ae&&ae.dataset?ae.dataset.a:null,ch=ae&&ae.dataset?ae.dataset.ch:null,val=ae?ae.value:null,tag=ae?ae.tagName:null,isSvg=ae&&ae instanceof SVGElement;
- applyAccess();$('#top').innerHTML=topbar();$('#app').innerHTML=V.view==='teacher'?teacher():V.view==='mission'&&(M||V.stage!=='bench')?mission():board();
+ applyAccess();$('#top').innerHTML=topbar();$('#app').innerHTML=V.view==='teacher'?teacher():V.view==='mission'&&M?mission():board();
  let el=null;if(act)el=document.querySelector(`${isSvg?'g':tag?tag.toLowerCase():''}[data-act="${CSS.escape(act)}"]${arg!=null?`[data-a="${CSS.escape(arg)}"]`:''}`);else if(ch)el=document.querySelector(`[data-ch="${CSS.escape(ch)}"]${val!=null&&ae.type!=='text'?`[value="${CSS.escape(val)}"]`:''}`)||document.querySelector(`[data-ch="${CSS.escape(ch)}"]`);
  if(el&&document.body.contains(el))el.focus({preventScroll:true})}
 render();

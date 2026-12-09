@@ -149,7 +149,7 @@ M['label_white'] = mat('label', (.85, .85, .83), .6)
 CUR[0] = 'base'
 floorm = bpy.data.materials.new('floor'); N, L = nodes(floorm); p = N['Principled BSDF']
 br = N.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0; br.inputs['Mortar Size'].default_value = .004
-br.inputs['Color1'].default_value = (.42, .42, .40, 1); br.inputs['Color2'].default_value = (.46, .45, .43, 1); br.inputs['Mortar'].default_value = (.25, .25, .24, 1)
+br.inputs['Color1'].default_value = (.26, .26, .25, 1); br.inputs['Color2'].default_value = (.29, .28, .27, 1); br.inputs['Mortar'].default_value = (.25, .25, .24, 1)
 br.offset = 0; br.squash = 1
 mp = N.new('ShaderNodeMapping'); tc = N.new('ShaderNodeTexCoord'); L.new(tc.outputs['Object'], mp.inputs['Vector']); mp.inputs['Scale'].default_value = (1.6, 3.2, 1)
 L.new(mp.outputs['Vector'], br.inputs['Vector'])
@@ -163,9 +163,9 @@ FLOOR = plane('floor', (6, 6), (0, -1.5, -.9), floorm)
 benchm = bpy.data.materials.new('benchtop'); N, L = nodes(benchm); p = N['Principled BSDF']
 wv = N.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 3; wv.inputs['Distortion'].default_value = 8; wv.inputs['Detail'].default_value = 6
 wv.bands_direction = 'X'
-cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (.36, .22, .12, 1); cr.color_ramp.elements[1].color = (.52, .34, .19, 1)
+cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (.17, .1, .05, 1); cr.color_ramp.elements[1].color = (.28, .17, .09, 1)
 L.new(wv.outputs['Fac'], cr.inputs['Fac']); L.new(cr.outputs['Color'], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .45
-if 'Coat Weight' in p.inputs: p.inputs['Coat Weight'].default_value = .3
+if 'Coat Weight' in p.inputs: p.inputs['Coat Weight'].default_value = .08; p.inputs['Coat Roughness'].default_value = .25
 BENCH = box('benchtop', (2.4, 0.9, .04), (0, .45, -.02), benchm, bev=.004)
 box('apron', (2.3, .03, .10), (0, .03, -.09), M['steelblack'], bev=.002)
 for x in (-1.1, 1.1):
@@ -190,12 +190,12 @@ esd = bpy.data.materials.new('esdmat'); N, L = nodes(esd); p = N['Principled BSD
 nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 4
 b = N.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .25; L.new(nz.outputs['Fac'], b.inputs['Height']); L.new(b.outputs['Normal'], p.inputs['Normal'])
 nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 6
-mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (.12, .24, .36, 1); mx.inputs[7].default_value = (.1, .2, .31, 1)
+mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (.045, .1, .16, 1); mx.inputs[7].default_value = (.035, .085, .14, 1)
 L.new(nz2.outputs['Fac'], mx.inputs['Factor']); L.new(mx.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .72
 MAT = box('esdmat', (1.36, .66, .003), (0, .42, .0015), esd, bev=.0015)
 # mat ground snap + ground cord to back
 cyl('snap', .008, .004, (.64, .13, .005), M['steel'])
-tube('matground', [(.64, .13, .006), (.70, .30, .006), (.76, .65, .004), (.80, .86, .01)], .0022, mat('greencord', (.03, .2, .06), .5))
+tube('matground', [(.64, .13, .006), (.72, .2, .004), (.74, .5, .004), (.78, .86, .01)], .0022, mat('greencord', (.03, .2, .06), .5))
 
 # ---------------- tower ----------------
 TX, TY = 0.0, .445       # center
@@ -324,6 +324,30 @@ tube('atx24', [(X1 - .04, Y0 + .1, z0 + .05), (X1 - .05, Y0 + .17, z0 + .09), (M
 tube('eps8', [(X0 + .03, Y0 + .1, z0 + .02), (X0 + .02, MBY + .05, z0 + .06), (X0 + .03, Y1 - .025, z0 + .04), (MBX - .06, Y1 - .03, z0 + .03)], .005, sleeve)
 tube('pcie8', [(X0 + .3, Y0 + .1, z0 + .05), (X0 + .3, GY - .04, z0 + .13), (X0 + .24, GY - .02, z0 + .132)], .006, sleeve)
 tube('sata', [(X1 - .11, Y0 + .1, z0 + .1), (X1 - .1, Y0 + .08, z0 + .105)], .003, M['blackplastic'])
+
+# motherboard 3D detail
+vrm = mat('vrmhs', (.12, .12, .13), .35, .8, bump=.1, bscale=900)
+box('vrm_hs_top', (.075, .022, .018), (MBX - .03, Y1 - .045, z0 + .026), vrm, bev=.002)
+box('vrm_hs_left', (.022, .085, .018), (X0 + .045, MBY + .05, z0 + .026), vrm, bev=.002)
+for i in range(8):
+    box('vrm_fin', (.07, .0015, .004), (MBX - .03, Y1 - .055 + i*.003, z0 + .036), vrm, bev=0)
+box('io_cover', (.03, .11, .028), (X0 + .03, MBY + .03, z0 + .03), mat('iocover', (.05, .05, .055), .3, .5, coat=.5), bev=.004)
+text('io_text', 'GAMING', .008, (X0 + .03, MBY + .03, z0 + .0445), mat('silk', (.75, .75, .75), .4), rot=(0, 0, math.pi/2))
+box('m2_hs', (.09, .025, .006), (MBX - .02, MBY - .045, z0 + .02), vrm, bev=.002)
+box('chipset_hs', (.04, .04, .008), (MBX + .065, MBY - .095, z0 + .021), vrm, bev=.003)
+cyl('cmos', .010, .003, (MBX + .08, MBY - .055, z0 + .0185), M['steel'], v=32)
+box('atx24_hdr', (.013, .052, .012), (MBX + .113, MBY + .03, z0 + .023), M['blackplastic'], bev=.001)
+box('eps_hdr', (.018, .01, .01), (MBX - .08, Y1 - .028, z0 + .022), M['blackplastic'], bev=.001)
+for i in range(4):
+    box('sata_port', (.012, .007, .009), (MBX + .114, MBY - .07 - i*.01, z0 + .021), M['blackplastic'], bev=.0005)
+box('pcie_slot2', (.09, .006, .009), (X0 + .075, MBY - .13, z0 + .021), M['blackplastic'], bev=.0005)
+for i in range(5):
+    cyl('cap', .004, .009, (MBX - .09 + i*.011, Y1 - .07, z0 + .021), mat('capm', (.15, .15, .16), .3, .8), v=16)
+for x_, y_ in [(MBX + .02, MBY - .02), (MBX - .05, MBY - .01)]:
+    cyl('fanhdr', .002, .006, (x_, y_, z0 + .019), M['blackplastic'], v=8)
+tube('fpanel', [(X1 - .02, Y0 + .1, z0 + .02), (MBX + .1, MBY - .14, z0 + .02), (MBX + .09, MBY - .145, z0 + .02)], .0015, mat('fpw', (.6, .6, .6), .5))
+for t_ in [(X0 + .03, MBY - .02), (X0 + .03, Y1 - .05)]:
+    box('ziptie', (.004, .012, .012), (t_[0], t_[1], z0 + .03), M['blackplastic'], bev=.001)
 # side panel (closed state)
 CUR[0] = 'panel'
 pan = mat('panel', (.03, .031, .035), .32, .7, bump=.04, bscale=2500, coat=.4)
@@ -389,15 +413,16 @@ for i in range(6):
     # outlet face recess
     rc = box('rc', (.034, .04, .01), (SX, oy, SHt + .003), M['white'], bev=0)
     boolean(st, rc)
-    o = box('outlet', (.033, .039, .003), (SX, oy, SHt - .0035), mat('outletface', (.74, .74, .72), .4), bev=.002)
+    o = box('outlet', (.033, .039, .004), (SX, oy, SHt - .003), mat('outletface', (.74, .74, .72), .4), bev=.0015)
+    box('outlet_dark', (.03, .036, .001), (SX, oy, SHt - .0055), mat('void', (0, 0, 0), 1), bev=0)
     for dx in (-.0065, .0065):
-        s_ = box('slot', (.002, .0075, .01), (SX + dx, oy + .005, SHt - .002), M['white'], bev=0); boolean(o, s_)
-    g_ = cyl('gnd', .0028, .01, (SX, oy - .008, SHt - .002), M['white'], bev=0); boolean(o, g_)
+        s_ = box('slot', (.0026, .0085, .02), (SX + dx, oy + .005, SHt - .002), M['white'], bev=0); boolean(o, s_)
+    g_ = cyl('gnd', .0032, .02, (SX, oy - .009, SHt - .002), M['white'], bev=0); boolean(o, g_)
 box('switch', (.03, .03, .012), (SX, SY - SL/2 + .028, SHt + .002), mat('rocker', (.8, .05, .03), .25, trans=.3), bev=.003)
 cyl('breaker', .007, .01, (SX, SY - SL/2 + .065, SHt), M['blackplastic'])
 lab = plane('striplabel', (.02, .07), (SX, SY - SL/2 + .11, SHt + .0006), imgmat('stripl', T + 'striplabel.png', .5), rot=(0, 0, math.pi/2))
 # strip cord: exits rear end (y+) and runs off bench toward wall
-SC = [(SX, SY + SL/2 + .005, .015), (SX - .005, SY + SL/2 + .08, .006), (SX - .02, .82, .006), (SX - .03, .92, .2)]
+SC = [(SX, SY + SL/2 + .005, .015), (SX - .005, SY + SL/2 + .08, .006), (SX - .02, .8, .006), (SX - .025, .9, -.01), (SX - .03, .91, -.3)]
 tube('strip_cord', SC, .0045, M['rubber'])
 CUR[0] = 'fray'
 # frayed section close to strip at y ~ SY+SL/2+.05
@@ -493,7 +518,7 @@ cyl('lid', .047, .008, (CPX, CPY, .124), lidm, v=64, bev=.003)
 cyl('lidtop', .038, .006, (CPX, CPY, .13), lidm, v=64, bev=.003)
 box('sip', (.016, .006, .004), (CPX - .02, CPY - .012, .133), mat('hole', (0, 0, 0), .9), bev=.001)
 # coffee spill ring/drip on mat
-plane('drip', (.03, .02), (CPX - .05, CPY - .05, .0032), mat('coffee', (.08, .04, .02), .05, coat=1))
+
 
 # ---------------- multimeter ----------------
 CUR[0] = 'meter'
@@ -546,6 +571,16 @@ rp = bpy.context.object; rp.scale = (.008, .03, 1); bpy.ops.object.transform_app
 bev = rp.modifiers.new('b', 'BEVEL'); bev.width = .003; bev.segments = 3
 setmat(rp, mat('ramp', (.35, .36, .38), .55, bump=.2, bscale=400)); link(rp); smooth(rp)
 
+
+# magnetic parts tray with screws (static prop)
+CUR[0] = 'base'
+trm = mat('tray', (.25, .27, .3), .3, 1., bump=.05)
+tr = box('ptray', (.11, .07, .014), (-.40, .66, .007), trm, bev=.006, seg=3)
+inn = box('ptray_in', (.1, .06, .02), (-.40, .66, .016), trm, bev=0); boolean(tr, inn)
+for i in range(9):
+    x_ = -.40 + random.uniform(-.04, .04); y_ = .66 + random.uniform(-.022, .022)
+    cyl('pscrew', .0035, .0025, (x_, y_, .0045), M['zinc'], v=16)
+    cyl('pshank', .0018, .008, (x_ + .004, y_, .004), M['zinc'], rot=(0, math.pi/2, random.uniform(0, 3)), v=10, bev=0)
 # ---------------- camera, lights, world ----------------
 cam = bpy.data.cameras.new('cam'); cam.lens = 41; cam.sensor_width = 36
 CO = bpy.data.objects.new('cam', cam); S.collection.objects.link(CO); S.camera = CO
@@ -565,7 +600,7 @@ w.node_tree.nodes['Background'].inputs['Color'].default_value = (.32, .33, .35, 
 
 S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'
 S.cycles.use_denoising = True
-S.view_settings.view_transform = 'AgX'
+S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = -.45
 try: S.view_settings.look = 'AgX - Medium High Contrast'
 except Exception: pass
 S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'
@@ -615,6 +650,6 @@ if __name__ == '__main__':
     if mode == 'preview':
         states = sys.argv[sys.argv.index('--') + 2].split(',')
         show(['base', 'tower_body'] + states)
-        render('/tmp/b3d/preview.png', 800, 500, int(sys.argv[-1]) if sys.argv[-1].isdigit() else 24)
+        render('/tmp/b3d/preview.png', int(sys.argv[-2]) if len(sys.argv)>4 and sys.argv[-2].isdigit() else 800, (int(sys.argv[-2])*5//8) if len(sys.argv)>4 and sys.argv[-2].isdigit() else 500, int(sys.argv[-1]) if sys.argv[-1].isdigit() else 24)
     elif mode == 'blend':
         bpy.ops.wm.save_as_mainfile(filepath='/tmp/b3d/scene.blend')
